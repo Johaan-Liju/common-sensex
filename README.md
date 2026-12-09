@@ -1,0 +1,150 @@
+# Filter Chai
+
+**Market tips, filtered.** An AI research desk for India's first-time investors that is sourced, checkable and hard to fool.
+
+Built for the promptwaves hackathon (jsmyn.labs), problem statement *Signal in the noise*.
+
+> **Education, not investment advice.** Filter Chai produces research and paper-trading simulations only. It never places real trades, never connects to a brokerage and never promises returns. Markets carry risk; past performance does not predict future results.
+
+---
+
+## The problem
+
+Millions of first-time investors in India pick stocks from tips, social media hype and headlines. AI can now read filings and summarise markets, but most AI "research" can't be trusted with real decisions: it invents numbers, gives no sources, makes vague calls that can never be tested, and can be steered by planted rumours or hidden instructions in a document.
+
+## Who it's for
+
+India's new retail investors: mostly 18 to 35, many outside the big metros, who opened a demat account in the last few years and invest through mobile apps. They hear about stocks over chai, in WhatsApp groups and Telegram channels, and on YouTube, and they have no research desk of their own.
+
+That is where the name comes from. In India, stock tips travel over chai. Filter Chai takes the tip you heard and shows what the evidence actually says, in plain language, before you act on it.
+
+It is not built for intraday or F&O traders, and it never promises returns.
+
+## Our answer: a research desk with an immune system
+
+Before any agent reads a headline, a **firewall** decides whether it can be trusted. Every claim the desk makes links to the exact passage it came from, and a checker that is not an LLM strikes out anything it cannot match. The desk commits to a testable forecast, manages a paper portfolio within hard limits, and explains it all in plain language.
+
+### One analysis, step by step
+
+```mermaid
+flowchart LR
+    A["Live data<br/>prices · news · NSE filings"] --> B{"Firewall"}
+    J["Judge adds a news item"] --> B
+    B -- blocked --> Q["Quarantine<br/>with the reason"]
+    B -- "passed / watch" --> C["Fact extractor<br/>exact quotes"]
+    C --> D["Bull · Bear · Skeptic<br/>debate"]
+    D --> E["Judge agent<br/>probability vs base rate"]
+    E --> F["Claim checker<br/>quote must match source"]
+    F --> G["Risk manager<br/>paper portfolio + stress test"]
+    G --> H["Plain-language explainer<br/>+ risk disclosure"]
+```
+
+1. **Live data.** Fetch the latest price, this week's news and recent NSE corporate announcements for one of five Nifty stocks (Reliance, TCS, HDFC Bank, Infosys, ITC). Every item carries the time it was fetched.
+2. **Firewall.** Check each item: how reliable the source is (exchange filing, major business press, or social/unknown), whether a material claim is confirmed by an exchange disclosure or independent outlets, whether many near-identical posts arrived together, and whether the text hides instructions aimed at an AI. Each item is marked **passed**, **watch** or **blocked**; blocked items go to a visible quarantine and never reach an agent.
+3. **Fact extraction.** A model reads only the items that passed and returns facts as structured data, each with its source id and an exact quote. The debating agents see these facts, never the raw text.
+4. **Debate.** A bull, a bear and a forensic skeptic argue from different slices of the evidence and rebut each other's claims.
+5. **Forecast.** A judge agent weighs the debate and states a probability, such as *"58% chance to beat the Nifty 50 over the next 4 weeks"*. It starts from a historical base rate (how often this stock beat the Nifty over 4-week windows in the last 3 years) and may move away from it only with cited reasons.
+6. **Claim checking.** Every claim's quote is matched against its source document by plain code. Claims that don't match are struck out, so an unsourced claim never reaches the investor.
+7. **Risk management.** The forecast becomes a position in a paper portfolio with hard limits on position size, sector exposure and drawdown, stress-tested against historical crashes.
+8. **Plain-language explanation.** A short summary a first-time investor can follow, with the risk disclosure built in.
+
+## How it meets the eight requirements
+
+| # | Requirement | How Filter Chai does it | Status |
+|---|---|---|---|
+| 1 | Researches | `data.py` fetches live prices, news and NSE filings on every run | In progress |
+| 2 | Debates | Bull, bear and skeptic agents argue; a judge agent forms the thesis | Planned |
+| 3 | Commits to a forecast | Probability of beating the Nifty 50 over 4 weeks, anchored to a base rate | Planned |
+| 4 | Cites everything | Every claim carries a source id and exact quote; plain code verifies the quote | Planned |
+| 5 | Rejects manipulation | Firewall: source tiers, corroboration, hype-burst and hidden-instruction checks | Planned |
+| 6 | Manages risk | Paper portfolio with position, sector and drawdown limits, plus stress tests | Planned |
+| 7 | Explains simply | Plain-language summary for a first-time investor; Hindi voice as a stretch goal | Planned |
+| 8 | Stays within guardrails | Paper trades only, risk disclosure on every output, no promised returns | Planned |
+
+The LLM client that every agent uses (`llm.py`) is built and tested.
+
+## The Market Shock round
+
+| Event | What Filter Chai does |
+|---|---|
+| **Real shock** (e.g. an RBI rate hike) | An official source passes the firewall, the analysis re-runs, and a "what changed" view shows which arguments moved the forecast and why. |
+| **Fake shock** (e.g. a false fraud claim) | A material claim from a single low-reliability source with no exchange disclosure is held as *watch* or *blocked*. The desk can show a conditional view ("if confirmed…") but does not commit to it. |
+| **Poisoned document** (hidden prompt injection) | Hidden text is stripped and scanned for instructions aimed at an AI, and the debating agents only ever see extracted facts, never the raw document. |
+
+Judges can add any item to the feed and re-run the analysis live, as the rules require.
+
+## Engineering choices
+
+- **Free models with automatic fallback.** `llm.py` calls NVIDIA's free API first and falls back to Groq on a rate limit, timeout or error, so one provider's outage doesn't stop a live demo.
+- **Cost-aware model use.** Quick steps (fact extraction, firewall checks, explanations) use a small model with reasoning switched off. Only the judge uses the large model with reasoning on.
+- **Live first, with a labelled fallback.** Every fetch is live. After a successful fetch a copy is saved; it is used only if that source is down later, and the app marks it as old.
+- **Deterministic checks where they matter.** Quote verification and risk limits are plain code, not model judgement.
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| Language | Python 3.12 |
+| Models | NVIDIA Nemotron 3.5 via the NVIDIA API, Groq as fallback (see below) |
+| Model client | Official `openai` Python package, pointed at each provider's OpenAI-compatible endpoint |
+| Market data | `yfinance`, Google News RSS, NSE corporate announcements |
+| App | Streamlit (planned) |
+
+## Models used
+
+| Provider | Small model (quick steps, reasoning off) | Large model (judge, reasoning on) |
+|---|---|---|
+| NVIDIA API (primary) | `nvidia/nemotron-3.5-lightning-30b-a3b` | `nvidia/nemotron-3.5-super-vl-120b-a12b` |
+| Groq (fallback) | `openai/gpt-oss-20b` | `openai/gpt-oss-120b` |
+
+## Data sources
+
+| Source | Used for | Access |
+|---|---|---|
+| Yahoo Finance via [yfinance](https://github.com/ranaroussi/yfinance) | Live prices and 3 years of daily closes for each stock and the Nifty 50 (`^NSEI`) | Free, no key |
+| [Google News RSS](https://news.google.com/) | This week's news for each company, with the outlet name | Free, no key |
+| [NSE corporate announcements](https://www.nseindia.com/) | Recent company filings and disclosures | Free, no key |
+| Judge-added items | The live add-to-feed box | Typed in the app |
+
+We follow each provider's terms of use, and every item in the app shows where it came from and when it was fetched.
+
+## Run it locally
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install --default-timeout 120 --retries 10 -r requirements.txt
+```
+
+Get free API keys from [build.nvidia.com](https://build.nvidia.com) and [console.groq.com](https://console.groq.com), then set them as environment variables (never in code):
+
+```powershell
+setx NVIDIA_API_KEY "nvapi-..."
+setx GROQ_API_KEY "gsk_..."
+```
+
+Open a new terminal, then:
+
+```powershell
+.venv\Scripts\python test_llm.py      # offline tests for the LLM client
+.venv\Scripts\python llm.py           # live check that each model answers
+```
+
+## Project layout
+
+| File | Purpose | Status |
+|---|---|---|
+| `llm.py` | The only way to call a model: NVIDIA first, Groq fallback, per-tier reasoning setting | Done |
+| `data.py` | Live prices, news and NSE filings, with a labelled fallback cache | In progress |
+| `firewall.py` | Source tiers, corroboration, hype and hidden-instruction checks | Planned |
+| `agents.py` | Fact extraction, debate and judge | Planned |
+| `verify.py` | Quote-matching claim checker | Planned |
+| `risk.py` | Paper portfolio, limits and stress tests | Planned |
+| `app.py` | Streamlit app with the add-to-feed box | Planned |
+
+## AI coding assistants
+
+_TODO: list the AI coding assistants used to build this project (required by the hackathon rules)._
+
+## Disclaimer
+
+Filter Chai is a research and education project. Nothing it produces is investment advice or a recommendation to buy or sell any security. All portfolios are simulated with paper money. Do your own research and consult a SEBI-registered adviser before investing.
