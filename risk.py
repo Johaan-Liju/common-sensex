@@ -1,7 +1,6 @@
 """Step 5: paper portfolio sized from the desk's forecasts, hard limits, drawdown rule, stress tests. No LLM calls."""
 import json
 import math
-import sys
 from pathlib import Path
 
 import numpy as np

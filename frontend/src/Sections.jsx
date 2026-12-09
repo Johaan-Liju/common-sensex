@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useLang, useT } from "./i18n.js";
-import { Define, ErrorBox, ExtLink, Status, Time, pct, rs } from "./util.jsx";
+
+const STR_CONF = ["low", "medium", "high"]; // agents.py clamps confidence to these
+import { Define, ErrorBox, ExtLink, Loc, Mixed, Status, Time, pct, rs } from "./util.jsx";
 
 function FeedItem({ it, fresh }) {
   const t = useT();
@@ -8,18 +10,94 @@ function FeedItem({ it, fresh }) {
     <li className="card">
       <p className="item-head">
         <Status kind={it.status} label={t(it.status)} />{" "}
-        <strong>{it.title || t("untitled")}</strong>
+        <strong>{it.title ? <span lang="en">{it.title}</span> : t("untitled")}</strong>
       </p>
       <dl className="meta">
-        <div><dt>{t("m.source")}</dt><dd>{it.source || t("unknown")}{it.url && <> (<ExtLink href={it.url}>{t("original")}</ExtLink>)</>}</dd></div>
+        <div><dt>{t("m.source")}</dt><dd>{it.source ? <span lang="en">{it.source}</span> : t("unknown")}{it.url && <> (<ExtLink href={it.url}>{t("original")}</ExtLink>)</>}</dd></div>
         <div><dt>{t("m.reliable")}</dt><dd>{t("tier." + (it.tier || 0))}</dd></div>
         <div><dt>{t("m.published")}</dt><dd><Time iso={it.published_at} /></dd></div>
         <div><dt>{t("m.fetched")}</dt><dd>{fresh.fetched_at ? <Time iso={fresh.fetched_at} /> : t("na")}{fresh.stale && t("fw.stale")}</dd></div>
       </dl>
-      {it.reasons?.length > 0 && <p><strong>{t("why")}</strong> {it.reasons.join(" ")}</p>}
-      {it.status === "watch" && it.claim && <p><strong>{t("claim")}</strong> {it.claim}</p>}
-      {it.status === "blocked" && it.preview && <p className="muted">{t("preview.p", { p: it.preview })}</p>}
+      {it.reasons?.length > 0 && <p><strong>{t("why")}</strong> <span lang="en">{it.reasons.join(" ")}</span></p>}
+      {it.status === "watch" && it.claim && <p><strong>{t("claim")}</strong> <span lang="en">{it.claim}</span></p>}
+      {it.status === "blocked" && it.preview && <p className="muted"><Mixed k="preview.p" slot="p" en={it.preview} /></p>}
     </li>
+  );
+}
+
+/** Company header: shown as soon as the data event arrives. */
+export function StockHeader({ stock, symbol, prices }) {
+  const t = useT();
+  const lang = useLang();
+  const ch = prices?.change_1d_pct;
+  const move = ch == null ? null : ch > 0 ? ["▲", t("stk.up", { p: ch.toFixed(1) })] : ch < 0 ? ["▼", t("stk.down", { p: Math.abs(ch).toFixed(1) })] : [null, t("stk.flat")];
+  return (
+    <section id="stock" aria-labelledby="h-stock">
+      <h2 id="h-stock"><span lang="en">{stock?.name || symbol} ({symbol})</span></h2>
+      <dl className="meta">
+        {stock?.sector && <div><dt>{t("stk.sector")}</dt><dd lang="en">{stock.sector}</dd></div>}
+        <div><dt>{t("stk.last")}</dt><dd>{rs(prices?.last_price, lang)}</dd></div>
+        {move && <div><dt>{t("stk.change")}</dt><dd>{move[0] && <span aria-hidden="true">{move[0]} </span>}{move[1]}</dd></div>}
+        <div><dt>{t("fw.prices")}</dt><dd><Time iso={prices?.fetched_at} />{prices?.stale && t("fw.stale")}</dd></div>
+      </dl>
+    </section>
+  );
+}
+
+// Scorecard thresholds in one place: verified facts for Strong / Some, and whole percentage points either side of the base rate.
+const SCORE = { strong: 5, some: 2, points: 3 };
+
+export function Scorecard({ fw, facts, args, result, portfolio, headingRef }) {
+  const t = useT();
+  const lang = useLang();
+  const c = fw.counts;
+  const okFacts = facts.filter((f) => f.verified).length + (result.price_facts?.length || 0);
+  const verified = (side) => args.filter((a) => a.side === side && a.verified).length;
+  const bull = verified("bull"), bear = verified("bear");
+  const f = result.forecast;
+  const [fp, bp] = [Math.round(f.probability * 100), Math.round(result.base_rate.p * 100)];
+  const diff = fp - bp;
+  const known = STR_CONF.includes(f.confidence);
+  const p = portfolio;
+  const rows = [
+    { id: "safety", href: "#h-firewall",
+      kind: c.blocked > 0 ? "blocked" : c.watch > 0 ? "watch" : "passed",
+      word: t(c.blocked > 0 ? "sc.r.threats" : c.watch > 0 ? "sc.r.unconf" : "sc.r.clean"),
+      text: t("sc.s.safety", { b: c.blocked, w: c.watch, p: c.passed }) },
+    { id: "evidence", href: "#h-evidence",
+      kind: okFacts >= SCORE.strong ? "passed" : okFacts >= SCORE.some ? "watch" : "blocked",
+      word: t(okFacts >= SCORE.strong ? "sc.r.strong" : okFacts >= SCORE.some ? "sc.r.some" : "sc.r.thin"),
+      text: t("sc.s.evidence", { v: okFacts, r: facts.filter((x) => !x.verified).length }) },
+    // Direction words are neutral: a lean is not good or bad news, so they use the grey tag.
+    { id: "debate", href: "#h-debate", kind: "waiting",
+      word: t(bull > bear ? "sc.r.pos" : bull < bear ? "sc.r.neg" : "sc.r.bal"),
+      text: t("sc.s.debate", { b: bull, r: bear, s: args.filter((a) => !a.verified).length }) },
+    { id: "forecast", href: "#h-forecast", kind: "waiting",
+      word: t(diff > SCORE.points ? "sc.r.above" : diff < -SCORE.points ? "sc.r.below" : "sc.r.near"),
+      text: t(known ? "sc.s.forecast" : "sc.s.forecast.nc", { p: `${fp}%`, b: `${bp}%`, d: `${diff > 0 ? "+" : ""}${diff}`, c: known ? t("conf." + f.confidence) : "" }) },
+    { id: "risk", href: "#h-portfolio",
+      kind: !p ? "waiting" : p.risk_mode === "normal" ? "passed" : "watch",
+      word: !p ? t("na") : ["normal", "half", "cash"].includes(p.risk_mode) ? t({ normal: "sc.r.normal", half: "sc.r.half", cash: "sc.r.cash" }[p.risk_mode]) : p.risk_mode,
+      text: p ? t("sc.s.risk", { d: pct(p.drawdown, 1, lang), c: pct(p.cash_weight, 0, lang) }) : t("sc.s.risk.none") },
+  ];
+  return (
+    <section aria-labelledby="h-scorecard">
+      <h2 id="h-scorecard" ref={headingRef} tabIndex={-1}>{t("h.scorecard")}</h2>
+      <ul className="score">
+        {rows.map((r) => {
+          const area = t("sc." + r.id);
+          return (
+            <li key={r.id} className="score-row">
+              <strong>{area}</strong>
+              <span><Status kind={r.kind} label={r.word} /></span>
+              <span>{r.text}</span>
+              <span className="score-link"><a href={r.href}>{t("sc.see")}<span className="sr-only"> {area}</span></a></span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="muted">{t("sc.foot")}</p>
+    </section>
   );
 }
 
@@ -76,10 +154,10 @@ export function Evidence({ facts, priceFacts }) {
       <ul className="plain">
         {good.map((f) => (
           <li key={f.id} id={`fact-${f.id}`} className="card" tabIndex={-1}>
-            <p><strong>{t("fact", { id: f.id })}</strong> {f.fact}</p>
-            {f.quote && <blockquote>{f.quote}</blockquote>}
+            <p><strong>{t("fact", { id: f.id })}</strong> <span lang="en">{f.fact}</span></p>
+            {f.quote && <blockquote lang="en">{f.quote}</blockquote>}
             <p className="muted cites">
-              {t("ev.src")} {f.url ? <ExtLink href={f.url}>{f.source || t("m.source")}</ExtLink> : f.source || t("unknown")}
+              {t("ev.src")} {f.url ? <ExtLink href={f.url}>{f.source ? <span lang="en">{f.source}</span> : t("m.source")}</ExtLink> : f.source ? <span lang="en">{f.source}</span> : t("unknown")}
               {f.published_at && <>{t("ev.published")}<Time iso={f.published_at} /></>}
               {f.tier && <>, {t("tier." + f.tier)}</>}
             </p>
@@ -89,7 +167,7 @@ export function Evidence({ facts, priceFacts }) {
       {bad.length > 0 && (
         <details>
           <summary>{t("ev.bad", { n: bad.length })}</summary>
-          <ul>{bad.map((f) => <li key={f.id} id={`fact-${f.id}`}>{t("ev.rejected", { id: f.id, r: f.reason || t("ev.unverified") })}</li>)}</ul>
+          <ul>{bad.map((f) => <li key={f.id} id={`fact-${f.id}`}><Mixed k="ev.rejected" v={{ id: f.id }} en={f.reason || t("ev.unverified")} /></li>)}</ul>
         </details>
       )}
     </section>
@@ -100,8 +178,8 @@ function Argument({ a }) {
   const t = useT();
   return (
     <li className="card" id={`arg-${a.id}`}>
-      <p className={a.verified ? undefined : "struck"}><strong>{a.id}:</strong> {a.claim}</p>
-      {!a.verified && <p className="struck-note"><Status kind="failed" label={t("struck")} /> {t("struck.by", { r: a.reason || t("struck.default") })}</p>}
+      <p className={a.verified ? undefined : "struck"}><strong>{a.id}:</strong> <span lang="en">{a.claim}</span></p>
+      {!a.verified && <p className="struck-note"><Status kind="failed" label={t("struck")} /> <Mixed k="struck.by" en={a.reason || t("struck.default")} /></p>}
       <p className="cites">
         {t("cites")}{" "}
         {a.fact_ids.length ? a.fact_ids.map((id, i) => <span key={id}>{i > 0 && ", "}<a href={`#fact-${id}`}>{t("cites.fact", { id })}</a></span>) : t("cites.none")}
@@ -109,7 +187,7 @@ function Argument({ a }) {
       {a.critiques?.length > 0 && (
         <div className="critique">
           <p><strong>{t("critique")}</strong></p>
-          <ul>{a.critiques.map((c, i) => <li key={i}>{c}</li>)}</ul>
+          <ul>{a.critiques.map((c, i) => <li key={i} lang="en">{c}</li>)}</ul>
         </div>
       )}
     </li>
@@ -118,42 +196,42 @@ function Argument({ a }) {
 
 export function Debate({ args }) {
   const t = useT();
+  const box = (side) => {
+    const rows = args.filter((a) => a.side === side);
+    return (
+      <section key={side} className={`case case-${side}`} aria-labelledby={`h-${side}`}>
+        <h3 id={`h-${side}`}>{t("side." + side)}</h3>
+        {rows.length ? <ul className="plain">{rows.map((a) => <Argument key={a.id} a={a} />)}</ul> : <p>{t("debate.none")}</p>}
+      </section>
+    );
+  };
   return (
     <section aria-labelledby="h-debate">
       <h2 id="h-debate">{t("h.debate")}</h2>
       <p>{t("debate.p")}</p>
-      <div className="grid3">
-        {["bull", "bear", "skeptic"].map((side) => {
-          const rows = args.filter((a) => a.side === side);
-          return (
-            <section key={side} aria-labelledby={`h-${side}`}>
-              <h3 id={`h-${side}`}>{t("side." + side)}</h3>
-              {rows.length ? <ul className="plain">{rows.map((a) => <Argument key={a.id} a={a} />)}</ul> : <p>{t("debate.none")}</p>}
-            </section>
-          );
-        })}
-      </div>
+      <div className="pair">{box("bull")}{box("bear")}</div>
+      {box("skeptic")}
     </section>
   );
 }
 
-export function Forecast({ result, headingRef, hi }) {
+export function Forecast({ result, hi }) {
   const t = useT();
   const lang = useLang();
   const f = result.forecast;
   const showHi = lang === "hi" && hi.data?.ok;
   return (
     <section aria-labelledby="h-forecast">
-      <h2 id="h-forecast" ref={headingRef} tabIndex={-1}>{t("h.forecast")}</h2>
+      <h2 id="h-forecast">{t("h.forecast")}</h2>
       <div className="forecast-head">
-        <p className="big" aria-hidden="true">{pct(f.probability)}</p>
-        <p className="big-cap"><strong>{t("fc.chance", { p: pct(f.probability) })}</strong> {t("fc.cap", { n: result.name })}</p>
+        <p className="big" aria-hidden="true">{pct(f.probability, 1, lang)}</p>
+        <p className="big-cap"><strong>{t("fc.chance", { p: pct(f.probability, 1, lang) })}</strong> {t("fc.cap", { n: result.name })}</p>
       </div>
       <p>
-        <strong>{t("base.rate")}</strong> {t("fc.base", { w: result.base_rate.windows, a: result.base_rate.start, b: result.base_rate.end, n: result.name, p: pct(result.base_rate.p, 0) })}
+        <strong>{t("base.rate")}</strong> {t("fc.base", { w: result.base_rate.windows, a: result.base_rate.start, b: result.base_rate.end, n: result.name, p: pct(result.base_rate.p, 0, lang) })}
       </p>
       <Define k="base" />
-      {f.note && <p className="notice">{f.note}</p>}
+      {f.note && <p className="notice" lang="en">{f.note}</p>}
       <h3>{t("adjustments")}</h3>
       {f.adjustments.length ? (
         <div className="table-wrap" tabIndex={0} role="region" aria-label={t("adj.table")}>
@@ -165,23 +243,23 @@ export function Forecast({ result, headingRef, hi }) {
                 <tr key={a.argument_id}>
                   <th scope="row">{a.argument_id}</th>
                   <td>{a.points > 0 ? "+" : ""}{a.points}</td>
-                  <td>{a.reason}</td>
+                  <td lang="en">{a.reason}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       ) : <p>{t("adj.none")}</p>}
-      <p><strong>{t("confidence")}</strong> {f.confidence}</p>
+      <p><strong>{t("confidence")}</strong> {STR_CONF.includes(f.confidence) ? t("conf." + f.confidence) : <span lang="en">{f.confidence}</span>}</p>
       {f.summary && (
         <>
           <h3>{t("summary")}</h3>
           {lang === "hi" && hi.loading && <p>{t("summary.hi.wait")}</p>}
           {lang === "hi" && (hi.error || (hi.data && !hi.data.ok)) && <p className="notice">{t("summary.hi.fail")}</p>}
-          <p lang={showHi ? "hi" : undefined}>{showHi ? hi.data.text : f.summary}</p>
+          <p lang={showHi ? "hi" : "en"}>{showHi ? hi.data.text : f.summary}</p>
         </>
       )}
-      {f.what_would_change_my_mind && <><h3>{t("mind")}</h3><p>{f.what_would_change_my_mind}</p></>}
+      {f.what_would_change_my_mind && <><h3>{t("mind")}</h3><p lang="en">{f.what_would_change_my_mind}</p></>}
       <h3>{t("h.ifc")}</h3>
       {f.if_confirmed.length ? (
         <div className="table-wrap" tabIndex={0} role="region" aria-label={t("ifc.table")}>
@@ -191,10 +269,10 @@ export function Forecast({ result, headingRef, hi }) {
             <tbody>
               {f.if_confirmed.map((c) => (
                 <tr key={c.item_id}>
-                  <th scope="row">{c.claim}</th>
+                  <th scope="row" lang="en">{c.claim}</th>
                   <td>{c.points > 0 ? "+" : ""}{c.points}</td>
-                  <td>{pct(c.probability)}</td>
-                  <td>{c.reason}</td>
+                  <td>{pct(c.probability, 1, lang)}</td>
+                  <td lang="en">{c.reason}</td>
                 </tr>
               ))}
             </tbody>
@@ -205,7 +283,7 @@ export function Forecast({ result, headingRef, hi }) {
         <>
           <h3>{t("safety")}</h3>
           <p>{t("safety.p")}</p>
-          <ul>{result.guardrails.map((g, i) => <li key={i}>{g.field}: {g.issue} ({g.action}).</li>)}</ul>
+          <ul>{result.guardrails.map((g, i) => <li key={i} lang="en">{g.field}: {g.issue} ({g.action}).</li>)}</ul>
         </>
       )}
     </section>
@@ -266,6 +344,7 @@ export function Speech({ summary, hi, explain }) {
 
 export function Portfolio({ state, onRetry }) {
   const t = useT();
+  const lang = useLang();
   const { data: p, loading, error } = state;
   return (
     <section aria-labelledby="h-portfolio">
@@ -276,13 +355,13 @@ export function Portfolio({ state, onRetry }) {
       {p && (
         <>
           {p.preview && <p className="notice"><Status kind="watch" label={t("preview")} /> {t("pf.preview")}</p>}
-          <p>{t("pf.total")} <strong>{rs(p.total_value)}</strong>. {t("pf.cash")} {pct(p.cash_weight)}. {t("pf.fall")} {pct(p.drawdown)}. {t("pf.mode")} {p.risk_mode}.</p>
+          <p>{t("pf.total")} <strong>{rs(p.total_value, lang)}</strong>. {t("pf.cash")} {pct(p.cash_weight, 1, lang)}. {t("pf.fall")} {pct(p.drawdown, 1, lang)}. {t("pf.mode")} <Loc kind="mode" s={p.risk_mode} />.</p>
           <Define k="drawdown" />
           <div className="table-wrap" tabIndex={0} role="region" aria-label={t("pos.table")}>
             <table>
               <caption>{t("pos.cap")}</caption>
               <thead><tr><th scope="col">{t("pos.holding")}</th><th scope="col">{t("pos.share")}</th><th scope="col">{t("pos.value")}</th><th scope="col">{t("pos.reason")}</th></tr></thead>
-              <tbody>{p.positions.map((r) => <tr key={r.symbol}><th scope="row">{r.name}</th><td>{pct(r.weight)}</td><td>{rs(r.value)}</td><td>{r.why}</td></tr>)}</tbody>
+              <tbody>{p.positions.map((r) => <tr key={r.symbol}><th scope="row" lang="en">{r.name}</th><td>{pct(r.weight, 1, lang)}</td><td>{rs(r.value, lang)}</td><td><Loc kind="why" s={r.why} /></td></tr>)}</tbody>
             </table>
           </div>
           <div className="table-wrap" tabIndex={0} role="region" aria-label={t("lim.table")}>
@@ -290,7 +369,7 @@ export function Portfolio({ state, onRetry }) {
               <caption>{t("lim.cap")}</caption>
               <thead><tr><th scope="col">{t("lim.limit")}</th><th scope="col">{t("lim.rule")}</th><th scope="col">{t("lim.now")}</th><th scope="col">{t("lim.binding")}</th></tr></thead>
               <tbody>{p.limits.map((l) => (
-                <tr key={l.name}><th scope="row">{l.name}</th><td>{l.limit}</td><td>{l.current == null ? "n/a" : pct(l.current)}</td>
+                <tr key={l.name}><th scope="row"><Loc kind="limitName" s={l.name} /></th><td><Loc kind="limitRule" s={l.limit} /></td><td>{pct(l.current, 1, lang)}</td>
                   <td>{l.binding ? <Status kind="watch" label={t("lim.yes")} /> : <Status kind="passed" label={t("lim.no")} />}</td></tr>
               ))}</tbody>
             </table>
@@ -300,14 +379,14 @@ export function Portfolio({ state, onRetry }) {
               <caption>{t("str.cap")}</caption>
               <thead><tr><th scope="col">{t("str.scn")}</th><th scope="col">{t("str.assume")}</th><th scope="col">{t("str.loss")}</th><th scope="col">{t("str.breaks")}</th></tr></thead>
               <tbody>{p.stress_tests.map((s) => (
-                <tr key={s.name}><th scope="row">{s.name}</th><td>{s.description}</td><td>{s.loss_pct.toFixed(1)}% ({rs(s.loss_rs)})</td>
+                <tr key={s.name}><th scope="row"><Loc kind="name" s={s.name} /> <span className="muted">({t("kind." + s.kind)})</span></th><td><Loc kind="desc" s={s.description} /></td><td>{s.loss_pct.toFixed(1)}% ({rs(s.loss_rs, lang)})</td>
                   <td>{s.breaches_12pct_rule ? t("str.12") : s.breaches_8pct_rule ? t("str.8") : t("str.no")}</td></tr>
               ))}</tbody>
             </table>
           </div>
-          <p><strong>{t("var")}</strong> {p.var_95?.sentence}</p>
+          <p><strong>{t("var")}</strong> <Loc kind="var" s={p.var_95?.sentence} extra={p.var_95?.rupees != null ? Math.round(p.var_95.rupees).toLocaleString("en-IN") : null} /></p>
           <Define k="var" />
-          <p className="muted">{p.portfolio_disclaimer || p.disclaimer}</p>
+          <p className="muted"><Loc kind="disclaimer" s={p.portfolio_disclaimer || p.disclaimer} /></p>
         </>
       )}
     </section>
@@ -316,6 +395,7 @@ export function Portfolio({ state, onRetry }) {
 
 export function TrackRecord({ state }) {
   const t = useT();
+  const lang = useLang();
   const { data, loading, error, reload } = state;
   const rows = data?.forecasts || [];
   return (
@@ -331,7 +411,7 @@ export function TrackRecord({ state }) {
             <caption>{t("tr.cap")}</caption>
             <thead><tr><th scope="col">{t("tr.run")}</th><th scope="col">{t("tr.stock")}</th><th scope="col">{t("tr.fc")}</th><th scope="col">{t("tr.base")}</th><th scope="col">{t("tr.checked")}</th></tr></thead>
             <tbody>{rows.map((r, i) => (
-              <tr key={i}><th scope="row"><Time iso={r.run_at} /></th><td>{r.symbol}</td><td>{pct(r.probability)}</td><td>{pct(r.base_rate, 0)}</td><td>{r.horizon_end}</td></tr>
+              <tr key={i}><th scope="row"><Time iso={r.run_at} /></th><td lang="en">{r.symbol}</td><td>{pct(r.probability, 1, lang)}</td><td>{pct(r.base_rate, 0, lang)}</td><td>{r.horizon_end}</td></tr>
             ))}</tbody>
           </table>
         </div>

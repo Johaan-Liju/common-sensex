@@ -2,6 +2,7 @@
 :root {
   --bg: #f8f5ee; --surface: #efeadd; --text: #1b1a17; --muted: #54503f; --accent: #7d1d2c; --on-accent: #fffdf8;
   --rule: #cfc8b6; --border: #7a7465; --focus: #1d3f8f; --ok: #1e5e30; --warn: #7a4700; --bad: #a3211c; --notice-bg: #f1e6c8;
+  --tag-ok-bg: #dcebdf; --tag-warn-bg: #f3e3c3; --tag-bad-bg: #f6dbd8; --tag-neutral-bg: #e6e1d3;
   --serif: Charter, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, "Noto Serif", serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: light dark;
@@ -10,6 +11,7 @@
   :root {
     --bg: #171613; --surface: #221f1a; --text: #ece8dd; --muted: #bcb6a6; --accent: #eba3ab; --on-accent: #1a1012;
     --rule: #3e3a31; --border: #8d8777; --focus: #a9c0ff; --ok: #86d89f; --warn: #f2c46d; --bad: #ff9d97; --notice-bg: #33290f;
+    --tag-ok-bg: #1b3324; --tag-warn-bg: #3a2f12; --tag-bad-bg: #3d1f1d; --tag-neutral-bg: #2e2b24;
   }
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -69,14 +71,16 @@ input[type="radio"] { width: 1.5rem; height: 1.5rem; accent-color: var(--accent)
 input[type="text"], input[type="url"], textarea { display: block; width: 100%; max-width: 68ch; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 2px; padding: 0.625rem 0.75rem; min-height: 2.75rem; }
 [aria-invalid="true"] { border: 2px solid var(--bad); }
 .field-error { color: var(--bad); font-weight: 600; margin: 0.4rem 0 0; display: flex; gap: 0.4rem; align-items: baseline; }
+.field-error svg { flex: none; align-self: center; stroke: currentColor; stroke-width: 2.2; fill: none; }
 .error-box { border-left: 3px solid var(--bad); background: var(--surface); padding: 0.5rem 1rem; max-width: 68ch; margin: 1rem 0; }
 
-.status { display: inline-flex; gap: 0.3rem; align-items: center; font-weight: 600; font-size: 0.9375rem; }
+/* Tags: tinted background, darker text in the same hue, icon and word. The border is transparent so forced-colors mode can draw it. */
+.status { display: inline-flex; gap: 0.3rem; align-items: center; font-weight: 600; font-size: 0.875rem; line-height: 1.3; padding: 0.15rem 0.5rem; border: 1px solid transparent; border-radius: 2px; white-space: nowrap; }
 .status svg { stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.status-passed, .status-done { color: var(--ok); }
-.status-watch, .status-running { color: var(--warn); }
-.status-blocked, .status-failed { color: var(--bad); }
-.status-waiting { color: var(--muted); }
+.status-passed, .status-done { color: var(--ok); background: var(--tag-ok-bg); }
+.status-watch, .status-running { color: var(--warn); background: var(--tag-warn-bg); }
+.status-blocked, .status-failed { color: var(--bad); background: var(--tag-bad-bg); }
+.status-waiting { color: var(--muted); background: var(--tag-neutral-bg); }
 .stages { padding-left: 0; list-style: none; max-width: 28rem; }
 .stages li { margin: 0; padding: 0.4rem 0; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; gap: 1rem; }
 .counts { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; list-style: none; padding: 0; max-width: none; }
@@ -91,10 +95,13 @@ blockquote { margin: 0.5rem 0; padding: 0 0 0 1rem; border-left: 2px solid var(-
 .critique { border-left: 2px solid var(--warn); padding-left: 0.75rem; margin-top: 0.5rem; font-size: 0.9375rem; }
 .cites { font-size: 0.875rem; color: var(--muted); }
 
-.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 2rem; }
-.grid3 > section + section { border-left: 1px solid var(--rule); padding-left: 2rem; }
-.grid3 h3 { margin-top: 0.5rem; }
-.grid3 .card:first-child { border-top: 0; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin-top: 1rem; }
+.case { border: 1px solid var(--rule); border-top: 4px solid var(--warn); padding: 0 1.25rem 0.75rem; background: var(--surface); }
+.case-bull { border-top-color: var(--ok); }
+.case-bear { border-top-color: var(--bad); }
+.case h3 { margin-top: 1rem; }
+.case .plain > li:first-child { border-top: 0; }
+.case-skeptic { margin-top: 1.5rem; }
 
 .forecast-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 2rem; border-bottom: 1px solid var(--rule); padding-bottom: 1.25rem; margin-bottom: 1rem; }
 .big { font-family: var(--serif); font-size: 6rem; font-weight: 600; line-height: 1; margin: 0; color: var(--accent); }
@@ -113,8 +120,7 @@ thead th { border-top: 2px solid var(--text); border-bottom: 1px solid var(--tex
 td { font-variant-numeric: tabular-nums; }
 
 @media (max-width: 52rem) {
-  .grid3 { grid-template-columns: 1fr; }
-  .grid3 > section + section { border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); margin-top: 1.5rem; }
+  .pair { grid-template-columns: 1fr; }
   .big { font-size: 4.5rem; }
 }
 @media (max-width: 30rem) { h1 { font-size: 2.25rem; } header, nav, main, footer { padding-left: 1rem; padding-right: 1rem; } }
@@ -126,5 +132,52 @@ td { font-variant-numeric: tabular-nums; }
 .switch { display: inline-flex; }
 .switch button { border-radius: 0; margin-left: -1px; }
 .switch button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+/* Forced colors drop background colours, so mark the pressed option with a heavy border and keep the square visible. */
+@media (forced-colors: active) {
+  .switch button[aria-pressed="true"] { forced-color-adjust: none; background: SelectedItem; color: SelectedItemText; border: 3px solid CanvasText; }
+  .reading::before { forced-color-adjust: none; background: CanvasText; }
+  .status { border-color: CanvasText; }
+  .steps-bar { forced-color-adjust: none; border-color: CanvasText; }
+  .steps-done .steps-bar { background: CanvasText; }
+  .steps-running .steps-bar { background: Highlight; }
+  .steps-failed .steps-bar { background: Canvas; border-style: dashed; }
+  .case { border-top-color: CanvasText; }
+}
 .define { margin: 0.25rem 0 0.75rem; font-size: 0.9375rem; }
 .define summary { cursor: pointer; color: var(--muted); }
+
+/* Adapted from the U.S. Web Design System step indicator (CC0): a row of segments, a header line, and the state as words. */
+.steps { display: flex; gap: 0.25rem; list-style: none; padding: 0; margin: 0.5rem 0 1rem; max-width: none; }
+.steps-seg { flex: 1 1 0; min-width: 0; max-width: none; }
+.steps-bar { display: block; height: 0.5rem; border: 1px solid var(--border); background: transparent; }
+.steps-done .steps-bar { background: var(--ok); border-color: var(--ok); }
+.steps-running .steps-bar { background: var(--warn); border-color: var(--warn); }
+.steps-failed .steps-bar { background: var(--bad); border-color: var(--bad); }
+.steps-text { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; padding-top: 0.4rem; font-size: 0.8125rem; line-height: 1.3; }
+.steps-head { font-size: 1.125rem; margin: 0.75rem 0 0; }
+@media (max-width: 40rem) {
+  .steps-text { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* Error summary, after the GOV.UK Frontend error summary (MIT, Copyright (c) Crown Copyright (Government Digital Service)). */
+.error-summary { border: 4px solid var(--bad); padding: 1rem 1.25rem; margin: 1rem 0; max-width: 68ch; }
+.error-summary h4 { font-family: var(--serif); font-size: 1.25rem; margin: 0 0 0.5rem; }
+.error-summary ul { margin: 0; padding-left: 1.25rem; }
+.error-summary a { color: var(--bad); font-weight: 600; }
+
+/* Scorecard rows: area, rating tag, one plain sentence, link to the detail. */
+.score { list-style: none; padding: 0; margin: 1rem 0; }
+.score-row { display: grid; grid-template-columns: 11rem 12rem minmax(0, 1fr) auto; gap: 0.25rem 1.25rem; align-items: baseline; padding: 0.875rem 0; border-top: 1px solid var(--rule); max-width: none; }
+.score-row:last-child { border-bottom: 1px solid var(--rule); }
+.score-link a { display: inline-block; padding: 0.5rem 0; min-height: 2.75rem; }
+#stock { border-bottom: 0; padding-bottom: 0; }
+#stock + section { border-top: 0; padding-top: 1.5rem; }
+@media (max-width: 52rem) { .score-row { grid-template-columns: minmax(0, 1fr); } }
+
+/* Sticky section nav only where it cannot hide content. Anchors and focus moves stay clear of it through scroll-padding. */
+@media (min-width: 52rem) and (min-height: 36rem) {
+  html { scroll-padding-top: 5rem; }
+  nav { position: sticky; top: 0; z-index: 5; background: var(--bg); }
+  nav ul { flex-wrap: nowrap; overflow-x: auto; }
+  nav li { flex: none; }
+}

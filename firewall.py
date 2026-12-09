@@ -1,5 +1,6 @@
 """Evidence firewall: labels every item passed / watch / blocked before any agent sees it."""
 import difflib
+import logging
 import re
 import sys
 from datetime import datetime, timedelta, timezone
@@ -9,6 +10,8 @@ import requests
 
 import data
 import llm
+
+log = logging.getLogger("firewall")
 
 TIER1_DOMAINS = ("nseindia.com", "bseindia.com", "rbi.org.in", "sebi.gov.in", "pib.gov.in", "mca.gov.in")
 TIER2_DOMAINS = (
@@ -282,8 +285,8 @@ def screen(items, symbol):
                     found = [dict(o, _tier=_tier(o, symbol)) for o in data.search_news(query, days=2)]
                     searched = True
                     break
-                except Exception:
-                    pass
+                except Exception as e:
+                    log.warning("news search failed for %r: %s", query, e)
             ms = match(cands + [f for f in found if f["_tier"] < 3 and _recent(f) and not _unsafe(f)])
         pending.append((r, text, ms, searched))
 

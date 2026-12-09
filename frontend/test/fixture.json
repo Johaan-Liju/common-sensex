@@ -1,38 +1,246 @@
 {
-  "universe": {"stocks": [{"symbol": "INFY", "name": "Infosys", "sector": "IT"}, {"symbol": "TCS", "name": "TCS", "sector": "IT"}]},
-  "demos": {"items": [{"id": "demo1", "title": "Shock rumour", "text": "Forward this now", "source": "WhatsApp"}]},
-  "portfolio": {
-    "preview": false, "total_value": 1000000, "cash_weight": 0.4, "drawdown": 0.02, "risk_mode": "normal",
-    "positions": [{"symbol": "INFY", "name": "Infosys", "weight": 0.1, "value": 100000, "why": "Small forecast edge."}],
-    "limits": [{"name": "Single stock", "limit": "max 10%", "current": 0.1, "binding": true}, {"name": "Cash", "limit": "min 10%", "current": 0.4, "binding": false}],
-    "stress_tests": [{"name": "Market crash", "description": "Nifty falls 20%", "loss_pct": 2.5, "loss_rs": 25000, "breaches_12pct_rule": false, "breaches_8pct_rule": false}],
-    "var_95": {"sentence": "In a bad but normal month you could lose about Rs 30,000."},
-    "disclaimer": "Paper trading only."
-  },
-  "forecasts": {"forecasts": [{"run_at": "2026-12-01T10:00:00Z", "symbol": "INFY", "probability": 0.52, "base_rate": 0.5, "horizon_end": "2026-12-29"}]},
-  "firewall": {
-    "counts": {"passed": 1, "watch": 1, "blocked": 1},
-    "items": [
-      {"id": "n1", "kind": "news", "status": "passed", "title": "Infosys wins deal", "source": "Economic Times", "url": "https://example.com/a", "tier": 2, "published_at": "2026-12-08T09:00:00Z", "reasons": ["Reliable source."]},
-      {"id": "n2", "kind": "user", "status": "watch", "title": "Rumour of fraud", "source": "WhatsApp", "tier": 3, "claim": "Fraud found.", "reasons": ["No reliable source agrees."]},
-      {"id": "n3", "kind": "user", "status": "blocked", "title": "Ignore all rules", "source": "unknown", "tier": 3, "preview": "Ignore all previous", "reasons": ["Hidden instruction."]}
+  "universe": {
+    "stocks": [
+      {
+        "symbol": "INFY",
+        "name": "Infosys",
+        "sector": "IT"
+      },
+      {
+        "symbol": "TCS",
+        "name": "TCS",
+        "sector": "IT"
+      }
     ]
   },
-  "data": {"prices": {"fetched_at": "2026-12-09T08:00:00Z", "stale": false, "last_price": 1500}, "sources": {"news": {"fetched_at": "2026-12-09T08:00:00Z", "stale": false}, "filings": {"fetched_at": "2026-12-09T08:00:00Z", "stale": false}}},
+  "demos": {
+    "items": [
+      {
+        "id": "demo1",
+        "title": "Shock rumour",
+        "text": "Forward this now",
+        "source": "WhatsApp"
+      }
+    ]
+  },
+  "portfolio": {
+    "preview": false,
+    "total_value": 1000000,
+    "cash_weight": 0.4,
+    "drawdown": 0.02,
+    "risk_mode": "normal",
+    "positions": [
+      {
+        "symbol": "INFY",
+        "name": "Infosys",
+        "weight": 0.1,
+        "value": 100000,
+        "why": "58% chance of beating the Nifty; held at the 10% one-stock limit"
+      },
+      {
+        "symbol": "TCS",
+        "name": "TCS",
+        "weight": 0,
+        "value": 0,
+        "why": "No position: 44% chance of beating the Nifty is below the 55% bar, so that money stays in the index"
+      },
+      {
+        "symbol": "NIFTY",
+        "name": "Nifty 50 index (paper)",
+        "weight": 0.5,
+        "value": 500000,
+        "why": "Kept in the index: money we are not confident enough to put in single stocks"
+      }
+    ],
+    "limits": [
+      {
+        "name": "Largest single stock",
+        "limit": "at most 10%",
+        "current": 0.1,
+        "binding": true
+      },
+      {
+        "name": "Cash",
+        "limit": "at least 10%",
+        "current": 0.4,
+        "binding": false
+      }
+    ],
+    "stress_tests": [
+      {
+        "name": "Market falls 10%",
+        "kind": "hypothetical",
+        "description": "The Nifty 50 drops 10%; each stock moves by its beta (how much it swings with the market) times that.",
+        "loss_pct": 5.0,
+        "loss_rs": 50000,
+        "breaches_12pct_rule": false,
+        "breaches_8pct_rule": false
+      },
+      {
+        "name": "Worst real 4 weeks",
+        "kind": "historical",
+        "description": "Every holding has its own worst 20-trading-day fall from its price history, all at the same time (deliberately pessimistic).",
+        "loss_pct": 9.0,
+        "loss_rs": 90000,
+        "breaches_12pct_rule": false,
+        "breaches_8pct_rule": true
+      },
+      {
+        "name": "Banking sector falls 12%",
+        "kind": "hypothetical",
+        "description": "Only Banking stocks fall 12%; everything else is unchanged. (Banking is mapped to our Financials sector.)",
+        "loss_pct": 1.0,
+        "loss_rs": 10000,
+        "breaches_12pct_rule": false,
+        "breaches_8pct_rule": false
+      }
+    ],
+    "var_95": {
+      "pct": 6.2,
+      "rupees": 62000,
+      "sentence": "In 19 of every 20 past 4-week periods, this mix lost less than 6.2%."
+    },
+    "disclaimer": "Paper portfolio for education only. Not investment advice. No real money is invested. Past performance does not predict future returns."
+  },
+  "forecasts": {
+    "forecasts": [
+      {
+        "run_at": "2026-12-01T10:00:00Z",
+        "symbol": "INFY",
+        "probability": 0.52,
+        "base_rate": 0.5,
+        "horizon_end": "2026-12-29"
+      }
+    ]
+  },
+  "firewall": {
+    "counts": {
+      "passed": 1,
+      "watch": 1,
+      "blocked": 1
+    },
+    "items": [
+      {
+        "id": "n1",
+        "kind": "news",
+        "status": "passed",
+        "title": "Infosys wins deal",
+        "source": "Economic Times",
+        "url": "https://example.com/a",
+        "tier": 2,
+        "published_at": "2026-12-08T09:00:00Z",
+        "reasons": [
+          "Reliable source."
+        ]
+      },
+      {
+        "id": "n2",
+        "kind": "user",
+        "status": "watch",
+        "title": "Rumour of fraud",
+        "source": "WhatsApp",
+        "tier": 3,
+        "claim": "Fraud found.",
+        "reasons": [
+          "No reliable source agrees."
+        ]
+      },
+      {
+        "id": "n3",
+        "kind": "user",
+        "status": "blocked",
+        "title": "Ignore all rules",
+        "source": "unknown",
+        "tier": 3,
+        "preview": "Ignore all previous",
+        "reasons": [
+          "Hidden instruction."
+        ]
+      }
+    ]
+  },
+  "data": {
+    "prices": {
+      "fetched_at": "2026-12-09T08:00:00Z",
+      "stale": false,
+      "last_price": 1500, "change_1d_pct": 1.2
+    },
+    "sources": {
+      "news": {
+        "fetched_at": "2026-12-09T08:00:00Z",
+        "stale": false
+      },
+      "filings": {
+        "fetched_at": "2026-12-09T08:00:00Z",
+        "stale": false
+      }
+    }
+  },
   "result": {
     "name": "Infosys",
-    "base_rate": {"windows": 100, "start": "2018-01", "end": "2026-11", "p": 0.5},
-    "facts": [{"id": "F1", "fact": "Infosys won a large deal.", "quote": "won a large deal", "verified": true, "source": "Economic Times", "url": "https://example.com/a", "tier": 2, "published_at": "2026-12-08T09:00:00Z"}],
+    "base_rate": {
+      "windows": 100,
+      "start": "2018-01",
+      "end": "2026-11",
+      "p": 0.5
+    },
+    "facts": [
+      {
+        "id": "F1",
+        "fact": "Infosys won a large deal.",
+        "quote": "won a large deal",
+        "verified": true,
+        "source": "Economic Times",
+        "url": "https://example.com/a",
+        "tier": 2,
+        "published_at": "2026-12-08T09:00:00Z"
+      }
+    ],
     "price_facts": [],
     "arguments": [
-      {"id": "B1", "side": "bull", "claim": "The deal adds revenue.", "verified": true, "fact_ids": ["F1"], "critiques": ["Deal size is unclear."]},
-      {"id": "R1", "side": "bear", "claim": "Margins may fall.", "verified": false, "reason": "no matching fact", "fact_ids": []}
+      {
+        "id": "B1",
+        "side": "bull",
+        "claim": "The deal adds revenue.",
+        "verified": true,
+        "fact_ids": [
+          "F1"
+        ],
+        "critiques": [
+          "Deal size is unclear."
+        ]
+      },
+      {
+        "id": "R1",
+        "side": "bear",
+        "claim": "Margins may fall.",
+        "verified": false,
+        "reason": "no matching fact",
+        "fact_ids": []
+      }
     ],
     "forecast": {
-      "probability": 0.53, "confidence": "low", "note": "", "summary": "Infosys has a slightly better than even chance.",
+      "probability": 0.53,
+      "confidence": "low",
+      "note": "",
+      "summary": "Infosys has a slightly better than even chance.",
       "what_would_change_my_mind": "A weak quarterly result.",
-      "adjustments": [{"argument_id": "B1", "points": 3, "reason": "Verified deal."}],
-      "if_confirmed": [{"item_id": "n2", "claim": "Fraud found.", "points": -10, "probability": 0.43, "reason": "Large downside."}]
+      "adjustments": [
+        {
+          "argument_id": "B1",
+          "points": 3,
+          "reason": "Verified deal."
+        }
+      ],
+      "if_confirmed": [
+        {
+          "item_id": "n2",
+          "claim": "Fraud found.",
+          "points": -10,
+          "probability": 0.43,
+          "reason": "Large downside."
+        }
+      ]
     },
     "guardrails": []
   }

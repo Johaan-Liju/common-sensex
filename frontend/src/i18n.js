@@ -54,7 +54,7 @@ export const STR = {
     "ev.none": "No verified facts were found in this run.", fact: "Fact {id}:", "ev.src": "Source:", "ev.published": ", published ",
     "ev.bad": "Facts that failed the check ({n})", "ev.rejected": "Fact {id} rejected: {r}.", "ev.unverified": "could not be verified",
     "h.debate": "Debate", "debate.p": "Three analysts argue. Each argument must cite facts, and a checker strikes out any that do not match.",
-    "side.bull": "Bull: why it could beat the market", "side.bear": "Bear: why it could lag", "side.skeptic": "Skeptic: risks and doubts",
+    "side.bull": "Bull case: reasons it could beat the Nifty", "side.bear": "Bear case: reasons it could lag", "side.skeptic": "Skeptic: risks and doubts",
     "debate.none": "No arguments in this run.", struck: "Struck out", "struck.by": "Struck by the citation checker: {r}.",
     "struck.default": "its evidence did not check out", cites: "Cites:", "cites.fact": "fact {id}", "cites.none": "no facts", critique: "Skeptic's critique:",
     "h.forecast": "Forecast",
@@ -63,7 +63,7 @@ export const STR = {
     "base.rate": "Base rate:", adjustments: "Adjustments",
     "adj.table": "Adjustments table, scrollable", "adj.cap": "How each surviving argument moved the forecast, in percentage points",
     "adj.arg": "Argument", "adj.pts": "Points", "adj.reason": "Reason", "adj.none": "No adjustments, so the forecast equals the base rate.",
-    confidence: "Confidence:", summary: "Summary", "summary.hi.wait": "Translating the summary into Hindi…", "summary.hi.fail": "The Hindi summary could not be made, so this is the English text.",
+    confidence: "Confidence:", "conf.low": "low", "conf.medium": "medium", "conf.high": "high", "when.unknown": "unknown time", summary: "Summary", "summary.hi.wait": "Translating the summary into Hindi…", "summary.hi.fail": "The Hindi summary could not be made, so this is the English text.",
     mind: "What would change my mind", "h.ifc": "If this unconfirmed news turns out true",
     "ifc.table": "Unconfirmed news table, scrollable", "ifc.cap": "How the forecast would change if each unconfirmed claim were confirmed",
     "ifc.claim": "Unconfirmed claim", "ifc.move": "Move (points)", "ifc.then": "Forecast then", "ifc.none": "No unconfirmed claims affect this forecast.",
@@ -80,6 +80,7 @@ export const STR = {
     "lim.table": "Limits table, scrollable", "lim.cap": "Safety limits and whether each one is holding the portfolio back (binding)", "lim.limit": "Limit", "lim.rule": "Rule", "lim.now": "Now", "lim.binding": "Binding?",
     "lim.yes": "Yes, binding", "lim.no": "No",
     "str.table": "Stress test table, scrollable", "str.cap": "Stress tests: what a bad market could do to this portfolio", "str.scn": "Scenario", "str.assume": "What it assumes", "str.loss": "Loss", "str.breaks": "Breaks a drawdown rule?",
+    "kind.hypothetical": "hypothetical", "kind.historical": "historical",
     "str.12": "Yes, the 12% rule", "str.8": "Yes, the 8% rule", "str.no": "No",
     var: "Value at risk (the loss a bad but normal month could bring):",
     "h.track": "Track record", "tr.p": "Forecasts saved from real runs, newest first. Test runs with added items are not listed. Each is checked once its 4 weeks have passed.",
@@ -96,6 +97,23 @@ export const STR = {
     "def.tier": "Tier: how reliable a source is. Tier 1 is an exchange filing or regulator, tier 3 is a low-reliability source.",
     "def.corr": "Corroboration: whether other reliable sources report the same thing. News with no corroboration is only a claim.",
     "term.base": "base rate", "term.drawdown": "drawdown", "term.var": "value at risk", "term.tier": "tier", "term.corr": "corroboration",
+    "nav.scorecard": "Scorecard", "h.scorecard": "Scorecard", "sc.see": "See details",
+    "sc.safety": "Feed safety", "sc.evidence": "Evidence", "sc.debate": "Debate", "sc.forecast": "Forecast vs history", "sc.risk": "Portfolio risk",
+    "sc.r.threats": "Threats blocked", "sc.r.unconf": "Some claims unconfirmed", "sc.r.clean": "Clean",
+    "sc.r.strong": "Strong", "sc.r.some": "Some", "sc.r.thin": "Thin",
+    "sc.r.pos": "Leans positive", "sc.r.neg": "Leans negative", "sc.r.bal": "Balanced",
+    "sc.r.above": "Above history", "sc.r.below": "Below history", "sc.r.near": "Near history",
+    "sc.r.normal": "Normal", "sc.r.half": "Reduced", "sc.r.cash": "All cash",
+    "sc.s.safety": "{b} blocked, {w} on watch, {p} passed.",
+    "sc.s.evidence": "{v} verified, {r} rejected.",
+    "sc.s.debate": "{b} verified bull claims and {r} verified bear claims. The citation check struck {s}.",
+    "sc.s.forecast": "{p} vs a {b} historical base rate ({d} points), {c} confidence.",
+    "sc.s.forecast.nc": "{p} vs a {b} historical base rate ({d} points).",
+    "sc.s.risk": "The paper portfolio is {d} below its peak, with {c} in cash.", "sc.s.risk.none": "The portfolio has not loaded yet.",
+    "sc.foot": "A summary of the analysis above, not a recommendation. Education, not investment advice.",
+    "step.label": "Analysis steps", "step.hdr": "Step {n} of {total}: {s}", "step.fail": "Step {n} of {total} failed: {s}", "step.done": "All {total} steps complete",
+    "es.title": "There is a problem",
+    "stk.sector": "Sector", "stk.last": "Last price", "stk.change": "Change", "stk.up": "up {p}% today", "stk.down": "down {p}% today", "stk.flat": "unchanged today",
   },
   hi: {
     skip: "मुख्य सामग्री पर जाएँ", title: "कॉमन सेंसेक्स",
@@ -148,7 +166,7 @@ export const STR = {
     "ev.none": "इस जाँच में कोई पुष्ट तथ्य नहीं मिला।", fact: "तथ्य {id}:", "ev.src": "स्रोत:", "ev.published": ", प्रकाशित ",
     "ev.bad": "जाँच में फेल हुए तथ्य ({n})", "ev.rejected": "तथ्य {id} अस्वीकार: {r}।", "ev.unverified": "पुष्टि नहीं हो सकी",
     "h.debate": "बहस", "debate.p": "तीन विश्लेषक बहस करते हैं। हर दलील को तथ्यों का हवाला देना होता है, और जाँचकर्ता गलत दलीलें काट देता है।",
-    "side.bull": "तेज़ी: क्यों यह बाज़ार से आगे निकल सकता है", "side.bear": "मंदी: क्यों यह पीछे रह सकता है", "side.skeptic": "संशयवादी: जोखिम और शंकाएँ",
+    "side.bull": "तेज़ी का पक्ष: कारण कि यह निफ्टी से आगे निकल सकता है", "side.bear": "मंदी का पक्ष: कारण कि यह पीछे रह सकता है", "side.skeptic": "संशयवादी: जोखिम और शंकाएँ",
     "debate.none": "इस जाँच में कोई दलील नहीं।", struck: "काटी गई", "struck.by": "हवाला जाँचने वाले ने काटा: {r}।",
     "struck.default": "इसका सबूत सही नहीं निकला", cites: "हवाला:", "cites.fact": "तथ्य {id}", "cites.none": "कोई तथ्य नहीं", critique: "संशयवादी की आलोचना:",
     "h.forecast": "अनुमान",
@@ -157,7 +175,7 @@ export const STR = {
     "base.rate": "आधार दर:", adjustments: "बदलाव",
     "adj.table": "बदलाव की तालिका, स्क्रॉल करने योग्य", "adj.cap": "हर टिकी हुई दलील ने अनुमान को कितने प्रतिशत अंक खिसकाया",
     "adj.arg": "दलील", "adj.pts": "अंक", "adj.reason": "कारण", "adj.none": "कोई बदलाव नहीं, इसलिए अनुमान आधार दर के बराबर है।",
-    confidence: "भरोसा:", summary: "सारांश", "summary.hi.wait": "सारांश का हिंदी अनुवाद हो रहा है…", "summary.hi.fail": "हिंदी सारांश नहीं बन सका, इसलिए यह अंग्रेज़ी पाठ है।",
+    confidence: "भरोसा:", "conf.low": "कम", "conf.medium": "मध्यम", "conf.high": "ज़्यादा", "when.unknown": "समय अज्ञात", summary: "सारांश", "summary.hi.wait": "सारांश का हिंदी अनुवाद हो रहा है…", "summary.hi.fail": "हिंदी सारांश नहीं बन सका, इसलिए यह अंग्रेज़ी पाठ है।",
     mind: "मेरी राय क्या बदल सकता है", "h.ifc": "अगर यह अपुष्ट खबर सच निकली",
     "ifc.table": "अपुष्ट खबरों की तालिका, स्क्रॉल करने योग्य", "ifc.cap": "हर अपुष्ट दावा सच निकलने पर अनुमान कैसे बदलेगा",
     "ifc.claim": "अपुष्ट दावा", "ifc.move": "बदलाव (अंक)", "ifc.then": "तब का अनुमान", "ifc.none": "कोई अपुष्ट दावा इस अनुमान को प्रभावित नहीं करता।",
@@ -174,6 +192,7 @@ export const STR = {
     "lim.table": "सीमाओं की तालिका, स्क्रॉल करने योग्य", "lim.cap": "सुरक्षा सीमाएँ और क्या हर एक पोर्टफोलियो को रोक रही है (बाध्यकारी)", "lim.limit": "सीमा", "lim.rule": "नियम", "lim.now": "अभी", "lim.binding": "बाध्यकारी?",
     "lim.yes": "हाँ, बाध्यकारी", "lim.no": "नहीं",
     "str.table": "तनाव परीक्षण की तालिका, स्क्रॉल करने योग्य", "str.cap": "तनाव परीक्षण: बुरा बाज़ार इस पोर्टफोलियो का क्या कर सकता है", "str.scn": "स्थिति", "str.assume": "क्या मानकर चलता है", "str.loss": "नुकसान", "str.breaks": "क्या गिरावट का नियम टूटता है?",
+    "kind.hypothetical": "काल्पनिक", "kind.historical": "ऐतिहासिक",
     "str.12": "हाँ, 12% नियम", "str.8": "हाँ, 8% नियम", "str.no": "नहीं",
     var: "जोखिम में मूल्य (एक बुरे पर सामान्य महीने में संभावित नुकसान):",
     "h.track": "पिछला रिकॉर्ड", "tr.p": "असली जाँचों से सेव किए गए अनुमान, नए पहले। जोड़ी गई खबरों वाली परीक्षण जाँचें यहाँ नहीं हैं। 4 हफ्ते बीतने पर हर अनुमान को परखा जाता है।",
@@ -190,6 +209,23 @@ export const STR = {
     "def.tier": "श्रेणी (टियर): स्रोत कितना भरोसेमंद है। श्रेणी 1 एक्सचेंज फाइलिंग या नियामक है, श्रेणी 3 कम भरोसेमंद स्रोत है।",
     "def.corr": "पुष्टि (कॉरोबोरेशन): क्या दूसरे भरोसेमंद स्रोत भी यही बता रहे हैं। बिना पुष्टि की खबर सिर्फ़ दावा है।",
     "term.base": "आधार दर", "term.drawdown": "गिरावट", "term.var": "जोखिम में मूल्य", "term.tier": "श्रेणी", "term.corr": "पुष्टि",
+    "nav.scorecard": "स्कोरकार्ड", "h.scorecard": "स्कोरकार्ड", "sc.see": "विवरण देखें",
+    "sc.safety": "फ़ीड की सुरक्षा", "sc.evidence": "सबूत", "sc.debate": "बहस", "sc.forecast": "अनुमान बनाम इतिहास", "sc.risk": "पोर्टफोलियो का जोखिम",
+    "sc.r.threats": "खतरे रोके गए", "sc.r.unconf": "कुछ दावे अपुष्ट", "sc.r.clean": "साफ़",
+    "sc.r.strong": "मज़बूत", "sc.r.some": "कुछ", "sc.r.thin": "कमज़ोर",
+    "sc.r.pos": "सकारात्मक झुकाव", "sc.r.neg": "नकारात्मक झुकाव", "sc.r.bal": "संतुलित",
+    "sc.r.above": "इतिहास से ऊपर", "sc.r.below": "इतिहास से नीचे", "sc.r.near": "इतिहास के करीब",
+    "sc.r.normal": "सामान्य", "sc.r.half": "घटा हुआ", "sc.r.cash": "पूरा नकद",
+    "sc.s.safety": "{b} रोकी गईं, {w} निगरानी में, {p} पास।",
+    "sc.s.evidence": "{v} सत्यापित, {r} अस्वीकृत।",
+    "sc.s.debate": "{b} सत्यापित तेज़ी के दावे और {r} सत्यापित मंदी के दावे। उद्धरण जाँच ने {s} काट दिए।",
+    "sc.s.forecast": "{p} बनाम {b} ऐतिहासिक आधार दर ({d} अंक), भरोसा {c}।",
+    "sc.s.forecast.nc": "{p} बनाम {b} ऐतिहासिक आधार दर ({d} अंक)।",
+    "sc.s.risk": "पेपर पोर्टफोलियो अपने शिखर से {d} नीचे है, और {c} नकद में है।", "sc.s.risk.none": "पोर्टफोलियो अभी लोड नहीं हुआ।",
+    "sc.foot": "ऊपर के विश्लेषण का सार, कोई सिफ़ारिश नहीं। शिक्षा के लिए, निवेश सलाह नहीं।",
+    "step.label": "जाँच के चरण", "step.hdr": "चरण {n} / {total}: {s}", "step.fail": "चरण {n} / {total} विफल: {s}", "step.done": "सभी {total} चरण पूरे",
+    "es.title": "एक समस्या है",
+    "stk.sector": "सेक्टर", "stk.last": "आखिरी भाव", "stk.change": "बदलाव", "stk.up": "आज {p}% ऊपर", "stk.down": "आज {p}% नीचे", "stk.flat": "आज कोई बदलाव नहीं",
   },
 };
 // size buttons are the same glyphs in both languages
@@ -200,3 +236,59 @@ export const makeT = (lang) => (k, v) =>
   (STR[lang][k] ?? STR.en[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => (v && v[n] != null ? v[n] : `{${n}}`));
 export const useT = () => makeT(useContext(LangCtx));
 export const useLang = () => useContext(LangCtx);
+
+// ---- Hindi for the numbers-and-pattern text that risk.py writes in English ----
+// Built from the structured parts of each sentence. Returns null when no pattern matches.
+const SEC = { IT: "आईटी", Financials: "वित्त", Banking: "बैंकिंग", Energy: "ऊर्जा", FMCG: "एफएमसीजी" };
+const sec = (x) => SEC[x] || x;
+const RULES = {
+  name: [
+    [/^Market falls (\d+)%$/, (n) => `बाज़ार ${n}% गिरता है`],
+    [/^Worst real 4 weeks$/, () => "असली सबसे बुरे 4 हफ्ते"],
+    [/^(.+) sector falls (\d+)%$/, (s, n) => `${sec(s)} सेक्टर ${n}% गिरता है`],
+  ],
+  desc: [
+    [/^The Nifty 50 drops (\d+)%; each stock moves by its beta .*$/, (n) => `निफ्टी 50 ${n}% गिरता है; हर शेयर अपने बीटा (बाज़ार के साथ कितना हिलता है) गुणा इतने से बदलता है।`],
+    [/^Every holding has its own worst 20-trading-day fall .*$/, () => "हर होल्डिंग अपने भाव के इतिहास की सबसे बुरी 20 कारोबारी दिनों की गिरावट एक ही समय पर झेलती है (जानबूझकर निराशावादी)।"],
+    [/^Only (.+) stocks fall (\d+)%; everything else is unchanged\.( \(Banking is mapped to our Financials sector\.\))?$/, (s, n, b) => `केवल ${sec(s)} के शेयर ${n}% गिरते हैं; बाकी सब वैसा ही रहता है।` + (b ? " (बैंकिंग हमारे वित्त सेक्टर से जुड़ा है।)" : "")],
+  ],
+  limitName: [
+    [/^Largest single stock$/, () => "सबसे बड़ा एक शेयर"], [/^Largest sector$/, () => "सबसे बड़ा सेक्टर"], [/^Cash$/, () => "नकद"],
+    [/^Volatility target$/, () => "उतार-चढ़ाव का लक्ष्य"], [/^Drawdown$/, () => "शिखर से गिरावट"],
+  ],
+  limitRule: [
+    [/^at most (\d+)%$/, (n) => `अधिकतम ${n}%`], [/^at least (\d+)%$/, (n) => `कम से कम ${n}%`],
+    [/^(\d+)% a year per stock$/, (n) => `हर शेयर पर साल में ${n}%`],
+    [/^half to cash at (\d+)% below peak, all at (\d+)%$/, (a, b) => `शिखर से ${a}% नीचे आधा नकद में, ${b}% नीचे सब नकद में`],
+  ],
+  whyPart: [
+    [/^(\d+)% chance of beating the Nifty$/, (n) => `निफ्टी से आगे रहने की ${n}% संभावना`],
+    [/^sized down for high volatility \((\d+)% a year vs the (\d+)% target\)$/, (a, b) => `ज़्यादा उतार-चढ़ाव के कारण मात्रा घटाई (साल में ${a}%, लक्ष्य ${b}%)`],
+    [/^held at the (\d+)% one-stock limit$/, (n) => `एक शेयर की ${n}% सीमा पर रोका गया`],
+    [/^trimmed so (.+) stays within the (\d+)% sector limit$/, (s, n) => `${sec(s)} को ${n}% सेक्टर सीमा के भीतर रखने के लिए घटाया`],
+    [/^trimmed to keep (\d+)% in cash$/, (n) => `${n}% नकद रखने के लिए घटाया`],
+    [/^No position: (\d+)% chance of beating the Nifty is below the (\d+)% bar, so that money stays in the index$/, (a, b) => `कोई पोज़िशन नहीं: निफ्टी से आगे रहने की ${a}% संभावना ${b}% की कसौटी से कम है, इसलिए वह पैसा इंडेक्स में रहता है`],
+    [/^No position: no forecast$/, () => "कोई पोज़िशन नहीं: कोई अनुमान नहीं"],
+    [/^Kept in the index: money we are not confident enough to put in single stocks$/, () => "इंडेक्स में रखा: वह पैसा जिसे अलग-अलग शेयरों में लगाने का हमें पर्याप्त भरोसा नहीं"],
+    [/^reduced by the drawdown rule$/, () => "गिरावट के नियम से घटाया गया"],
+  ],
+  mode: [[/^normal$/, () => "सामान्य"], [/^half$/, () => "आधा"], [/^cash$/, () => "पूरा नकद"]],
+  disclaimer: [[/^Paper portfolio for education only\. Not investment advice\. No real money is invested\. Past performance does not predict future returns\.$/, () => "पेपर पोर्टफोलियो केवल शिक्षा के लिए है। यह निवेश की सलाह नहीं है। इसमें कोई असली पैसा नहीं लगा है। पिछला प्रदर्शन भविष्य के रिटर्न की गारंटी नहीं है।"]],
+  var: [
+    [/^In 19 of every 20 past 4-week periods, this mix lost less than ([\d.]+)%\.$/, (n, r) => `पिछली हर 20 में से 19 चार-हफ्ते की अवधियों में इस मिश्रण का नुकसान ${n}% से कम रहा` + (r ? ` (लगभग ₹${r})।` : "।")],
+    [/^In 19 of every 20 past 4-week periods, this mix did not lose money\.$/, () => "पिछली हर 20 में से 19 चार-हफ्ते की अवधियों में इस मिश्रण को नुकसान नहीं हुआ।"],
+    [/^Not enough overlapping price history to estimate value at risk\.$/, () => "जोखिम में मूल्य का अनुमान लगाने के लिए भाव का पर्याप्त इतिहास नहीं है।"],
+  ],
+};
+const apply = (rules, s, extra) => {
+  for (const [re, f] of rules) { const m = String(s ?? "").match(re); if (m) return f(...m.slice(1), extra); }
+  return null;
+};
+/** Hindi text for a risk.py string, or null when it does not match a known pattern. */
+export function riskHi(kind, s, extra) {
+  if (kind === "why") {
+    const parts = String(s ?? "").split("; ").map((p) => apply(RULES.whyPart, p));
+    return parts.every(Boolean) ? parts.join("; ") : null;
+  }
+  return apply(RULES[kind], s, extra);
+}

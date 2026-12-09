@@ -152,16 +152,21 @@ Target: WCAG 2.2 AA.
 
 What is done:
 
-- Keyboard and focus management: everything works with the keyboard, focus moves to the progress heading when a run starts and to the forecast when it finishes, and focus outlines are always visible.
+- Keyboard and focus management: everything works with the keyboard, focus moves to the progress heading when a run starts and to the scorecard heading when it finishes, and focus outlines are always visible.
 - A skip link, landmarks (header, nav, main, footer) and one h1 with a clean heading order.
 - Live progress announcements through a polite status region, so screen readers hear each stage finish.
-- Every input has a visible label, a hint and an inline error that is linked to the field and announced.
-- Colour is never the only signal: every status has a word and its own icon shape.
+- Every input has a visible label and a hint. A failed submit shows an error summary ("There is a problem") with a link to each field, and focus moves to the summary; the inline errors stay linked to their fields with `aria-describedby` but are not announced a second time.
+- A step indicator (7 segments, a "Step 3 of 7" line, and a state word and icon for every stage). On narrow screens the segment labels are visually hidden but still read by screen readers, and the header line shows where the run is.
+- A scorecard after each run: five rows, each with a rating word, a plain sentence and a "See details" link whose name includes the area.
+- The section nav is sticky only on screens at least 52rem wide and 36rem tall, as one scrollable line. `scroll-padding-top` keeps anchor targets and focus moves from sitting under it (WCAG 2.4.11); at 320 px it is not sticky.
+- Colour is never the only signal: every status tag has a word and its own icon shape, and in forced-colors mode it gets a border.
 - Contrast: every text pair is at least 6.05:1 (the lowest is the red error text on the notice background; 4.5:1 is needed) and the lowest non-text pair is 3.74:1 (3:1 is needed), in light and dark mode.
 - Dark mode and reduced motion (`prefers-reduced-motion`) are supported.
 - The layout reflows down to 320 px wide, and buttons and links are at least 44 px high.
 - Read aloud (speech synthesis) for the summary in English and Hindi.
 - A full Hindi interface: an English / Hindi switch (remembered), with `lang` set on the page. Model-written content stays as written, and the forecast summary is translated through `/api/explain` in Hindi mode.
+- Language of parts: in Hindi mode, English text from the feed and the models (titles, sources, facts, quotes, arguments, reasons) is marked `lang="en"`, so a screen reader switches voice. Confidence is translated.
+- Forced colors (Windows High Contrast): the selected language and text-size option gets a thick border and system selection colours, and the read-aloud marker keeps its colour.
 - A text-size control (A / A+ / A++, remembered) and "What does this mean?" definitions for base rate, drawdown, value at risk, tier and corroboration.
 
 How it is tested:
@@ -170,7 +175,20 @@ How it is tested:
 - `npm run contrast` checks the colour pairs against WCAG ratios in light and dark mode.
 - axe-core in a real browser: 0 violations after a full analysis, in English and in Hindi (light mode on desktop; re-check dark and mobile views after UI changes).
 
-Known gaps: no manual screen-reader pass (NVDA, VoiceOver, TalkBack) has been done yet. Hindi dates still show English month names.
+Known gaps: no manual screen-reader pass (NVDA, VoiceOver, TalkBack) has been done yet. To do one (NVDA with Firefox or Chrome on Windows, TalkBack on Android), listen for each of these on a full run:
+
+1. Press Tab once: the "Skip to main content" link is announced and moves focus to the main area.
+2. Open the headings list (NVDA: Insert+F7, TalkBack: headings navigation): one h1, then the sections in order, with the new ones (Firewall, Evidence, Debate, Forecast) appearing after a run.
+3. Submit the "add your own item" form empty: focus goes to the "There is a problem" summary and its links are read out; follow the link to the field, fix it and add the item.
+4. Start a run: focus moves to the Progress heading and each stage is announced as it finishes, then "done".
+5. When the run finishes, focus lands on the Scorecard heading; walk the tables and check that row and column headers are read.
+6. Switch to Hindi: labels switch to Hindi, English feed text is read with an English voice, the summary is translated, and "Read aloud" works.
+
+## Design credits
+
+- The step indicator is adapted from the U.S. Web Design System step indicator (public domain, CC0).
+- The error summary and the status tags are adapted from GOV.UK Frontend (MIT licence, Copyright (c) Crown Copyright (Government Digital Service)).
+- Layout ideas (a company header, a scorecard, a sticky section nav, bull and bear side by side) came from Screener.in and Tickertape stock pages. No code, names, logos, fonts or branding were copied from those two sites.
 
 ## Run the frontend
 

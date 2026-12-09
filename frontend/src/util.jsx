@@ -1,4 +1,4 @@
-import { useT } from "./i18n.js";
+import { STR, riskHi, useLang, useT } from "./i18n.js";
 
 export const STAGES = ["data", "firewall", "facts", "debate", "skeptic", "judge", "portfolio"];
 
@@ -13,16 +13,35 @@ export function Define({ k }) {
   );
 }
 
-export const pct = (x, d = 1) => (x == null ? "n/a" : `${(x * 100).toFixed(d)}%`);
-export const rs = (x) => (x == null ? "n/a" : `Rs ${Math.round(x).toLocaleString("en-IN")}`);
+const na = (lang) => STR[lang].na;
+export const pct = (x, d = 1, lang = "en") => (x == null ? na(lang) : `${(x * 100).toFixed(d)}%`);
+export const rs = (x, lang = "en") => (x == null ? na(lang) : `${lang === "hi" ? "₹" : "Rs "}${Math.round(x).toLocaleString("en-IN")}`);
 
-export function when(iso) {
-  if (!iso) return "unknown time";
+export function when(iso, lang = "en") {
+  if (!iso) return STR[lang]["when.unknown"];
   const d = new Date(iso);
-  return isNaN(d) ? String(iso) : d.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  return isNaN(d) ? String(iso) : d.toLocaleString(lang === "hi" ? "hi-IN" : "en-IN", { dateStyle: "medium", timeStyle: "short" });
 }
 
-export const Time = ({ iso }) => (iso && !isNaN(new Date(iso)) ? <time dateTime={iso}>{when(iso)}</time> : <span>{when(iso)}</span>);
+export function Time({ iso }) {
+  const lang = useLang();
+  return iso && !isNaN(new Date(iso)) ? <time dateTime={iso}>{when(iso, lang)}</time> : <span>{when(iso, lang)}</span>;
+}
+
+/** Text from risk.py: Hindi from its pattern in Hindi mode; unmatched text stays English, marked lang="en". */
+export function Loc({ kind, s, extra }) {
+  const lang = useLang();
+  if (lang !== "hi" || s == null) return <>{s}</>;
+  const hi = riskHi(kind, s, extra);
+  return hi ? <>{hi}</> : <span lang="en">{s}</span>;
+}
+
+/** A translated sentence with one English slot ({r}, or the named slot): only the slot is marked lang="en". */
+export function Mixed({ k, slot = "r", v, en }) {
+  const t = useT();
+  const [a, b] = t(k, { ...v, [slot]: "@@" }).split("@@");
+  return <>{a}<span lang="en">{en}</span>{b}</>;
+}
 
 /** A link that says where it goes; external links announce the new tab. Only http(s) URLs become links. */
 export function ExtLink({ href, children }) {
