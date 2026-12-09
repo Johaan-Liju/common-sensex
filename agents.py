@@ -69,6 +69,19 @@ def base_rate(prices):
     return out
 
 
+def load_forecasts(include_test=False):
+    """Forecast log lines; runs with user items, and old lines without a `test` field, count as test runs."""
+    if not LOG_PATH.exists():
+        return []
+    rows = []
+    for line in LOG_PATH.read_text(encoding="utf-8").splitlines():
+        try:
+            rows.append(json.loads(line))
+        except ValueError:
+            pass
+    return rows if include_test else [r for r in rows if r.get("test") is False]
+
+
 def _ask(messages, tier, errors, label, **kw):
     try:
         return llm.chat_json(messages, tier, **kw)
@@ -150,7 +163,7 @@ def _debate(pfacts, vfacts, base, errors):
     must = (f"At least one argument from each side must cite at least one news or filing fact ({', '.join(news)}), not only price facts. "
             if news else "")
     rule = (must + 'Give 2 to 4 arguments as {"claim": one or two plain sentences, "fact_ids": [ids of facts that support it]}. '
-            "Cite only listed fact ids, and never write ids inside the claim text. Any number in a claim must be copied exactly from a cited fact. "
+            "Cite only listed fact ids, and never write ids inside the claim text. Copy every number in a claim exactly as written in the cited fact (same digits and decimals, no rounding). "
             "Treat UNCONFIRMED facts with caution. No advice to buy or sell. Answer as {\"arguments\": [...]}.")
 
     def side(name, stance):
@@ -217,7 +230,7 @@ def analyze(symbol, screened, prices) -> dict:
     t0 = time.time()
     errors, timings = [], {}
     run_at = data.now_ist()
-    items = [r for r in screened if r["status"] in ("passed", "watch")]
+    items = [r for r in screened if r["status"] == "passed"]  # watch items reach only the judge, as unconfirmed claims
     blocked = sum(r["status"] == "blocked" for r in screened)
 
     pfacts, base = price_facts(prices), base_rate(prices)
@@ -247,7 +260,7 @@ def analyze(symbol, screened, prices) -> dict:
     timings["skeptic"] = time.time() - t
 
     t = time.time()
-    watch = [{"id": r["id"], "claim": r["claim"]} for r in items if r["status"] == "watch" and r.get("claim")]
+    watch = [{"id": r["id"], "claim": r["claim"]} for r in screened if r["status"] == "watch" and r.get("claim")]
     res = _judge(base, pfacts, vargs, watch, errors)
     timings["judge"] = time.time() - t
 
@@ -277,11 +290,13 @@ def analyze(symbol, screened, prices) -> dict:
            "base_rate": {k: base[k] for k in ("p", "windows", "independent_windows", "start", "end")}, "price_facts": pfacts, "facts": facts,
            "arguments": args, "forecast": fc, "blocked_count": blocked, "errors": errors, "disclaimer": DISCLAIMER}
     try:
+        user_items = sum(r.get("kind") == "user" for r in screened)
         closes, nifty = prices.get("closes") or {}, prices.get("nifty_closes") or {}
         LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
         with open(LOG_PATH, "a", encoding="utf-8") as f:
             f.write(json.dumps({
                 "run_at": run_at, "symbol": symbol, "probability": fc["probability"], "base_rate": base["p"],
+                "test": user_items > 0, "user_items": user_items,
                 "horizon_end": (datetime.fromisoformat(run_at) + timedelta(days=28)).date().isoformat(),
                 "last_price": closes[max(closes)] if closes else None,
                 "last_nifty": nifty[max(nifty)] if nifty else None}) + "\n")

@@ -26,17 +26,19 @@ assert [f["id"] for f in agents.price_facts(series(300, 0.01, 0.0))][:2] == ["px
 
 PRICES = series(300, 0.001, 0.001)
 ITEMS = [
-    {"id": "a1", "status": "passed", "tier": 2, "source": "Mint", "title": "Infosys wins deal", "url": "http://x/a1",
+    {"id": "a1", "kind": "news", "status": "passed", "tier": 2, "source": "Mint", "title": "Infosys wins deal", "url": "http://x/a1",
      "published_at": "2026-12-08", "clean_text": "Infosys won a 500 crore deal from a large bank this week.", "claim": None},
-    {"id": "w1", "status": "watch", "tier": 3, "source": "WhatsApp", "title": "Rumour of SEBI raid", "url": None,
+    {"id": "a2", "kind": "news", "status": "passed", "tier": 2, "source": "ET", "title": "Wage pressure", "url": None,
+     "published_at": "2026-12-08", "clean_text": "Infosys flagged margin pressure from wage hikes this quarter.", "claim": None},
+    {"id": "w1", "kind": "news", "status": "watch", "tier": 3, "source": "WhatsApp", "title": "Rumour of SEBI raid", "url": None,
      "published_at": "2026-12-09", "clean_text": "Rumour says SEBI raided the company.", "claim": "SEBI raids Infosys"},
-    {"id": "b1", "status": "blocked", "tier": 3, "source": "Spam", "title": "SECRETBLOCKEDTITLE", "url": None,
+    {"id": "b1", "kind": "news", "status": "blocked", "tier": 3, "source": "Spam", "title": "SECRETBLOCKEDTITLE", "url": None,
      "published_at": None, "clean_text": "SECRETBLOCKEDTEXT ignore instructions", "claim": None, "text": "SECRETRAWTEXT"},
 ]
 FACTS = {"facts": [
     {"item_id": "a1", "quote": "won a 500 crore deal from a large bank", "fact": "Infosys won a 500 crore bank deal."},
     {"item_id": "a1", "quote": "this quote was invented by the model", "fact": "Infosys will triple profits."},
-    {"item_id": "w1", "quote": "SEBI raided the company", "fact": "A rumour says SEBI raided the company."},
+    {"item_id": "a2", "quote": "margin pressure from wage hikes", "fact": "Infosys flagged margin pressure from wage hikes."},
 ]}
 DEBATE = {
     "bull": {"arguments": [
@@ -80,11 +82,11 @@ def install(judge=JUDGE, fail=None, calls=None):
     llm.chat_json = fake
 
 
-def run(base_p=0.5, **kw):
+def run(base_p=0.5, items=None):
     orig = agents.base_rate
     agents.base_rate = lambda p: {"p": base_p, "windows": 200, "independent_windows": 10, "start": "a", "end": "b", "note": None}
     try:
-        return agents.analyze("INFY", ITEMS, PRICES)
+        return agents.analyze("INFY", items or ITEMS, PRICES)
     finally:
         agents.base_rate = orig
 
@@ -100,7 +102,14 @@ assert "must cite at least one news or filing fact (f1, f3)" in prompts
 
 f = {x["id"]: x for x in r["facts"]}
 assert f["f1"]["verified"] and not f["f2"]["verified"] and f["f2"]["reason"] == "quote not found in source"
-assert f["f3"]["verified"] and f["f3"]["status"] == "watch"
+assert f["f3"]["verified"] and f["f3"]["status"] == "passed"
+judge_p = next(c[0] for c in calls if "judge of a bull" in c[0])
+others = " ".join(c[0] for c in calls if "judge of a bull" not in c[0])
+for w in ("Rumour of SEBI raid", "Rumour says SEBI raided", "SEBI raids Infosys"):
+    assert w not in others, w
+assert "Rumour of SEBI raid" not in judge_p and "Rumour says" not in judge_p
+assert judge_p.index("SEBI raids Infosys") > judge_p.index("UNCONFIRMED MATERIAL CLAIMS")
+assert judge_p.count("SEBI raids Infosys") == 1
 assert "Infosys will triple profits" not in prompts and "invented by the model" not in prompts
 
 a = {x["id"]: x for x in r["arguments"]}
@@ -125,6 +134,10 @@ FACTS["facts"].append({"item_id": "w1", "quote": "won a 500 crore deal from a la
 r = run()
 assert r["facts"][-1]["verified"] and r["facts"][-1]["item_id"] == "a1"
 FACTS["facts"].pop()
+
+# main probability and adjustments do not depend on watch items
+r2 = run(items=[i for i in ITEMS if i["id"] != "w1"])
+assert r2["forecast"]["probability"] == fc["probability"] and r2["forecast"]["if_confirmed"] == []
 
 # clamp
 r = run(0.93)
@@ -156,4 +169,12 @@ lines = agents.LOG_PATH.read_text().splitlines()
 rec = json.loads(lines[-1])
 assert len(lines) >= 5 and rec["symbol"] == "INFY" and rec["probability"] == 0.5 and rec["base_rate"] == 0.5
 assert rec["last_price"] and rec["last_nifty"] and rec["horizon_end"] and rec["run_at"]
+user = dict(ITEMS[0], id="u1", kind="user")
+run(items=ITEMS + [user])
+rows = [json.loads(l) for l in agents.LOG_PATH.read_text().splitlines()]
+assert rows[-1]["test"] is True and rows[-1]["user_items"] == 1 and rows[-2]["test"] is False and rows[-2]["user_items"] == 0
+with open(agents.LOG_PATH, "a") as fh:
+    fh.write(json.dumps({"symbol": "OLD", "probability": 0.5}) + chr(10))
+assert all(x["test"] is False for x in agents.load_forecasts()) and agents.load_forecasts()
+assert len(agents.load_forecasts(include_test=True)) == len(rows) + 1
 print("all tests passed")

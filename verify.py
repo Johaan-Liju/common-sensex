@@ -1,5 +1,6 @@
 """Deterministic claim checks (no LLM): quotes must appear in their source, numbers must come from cited facts."""
 import html
+from decimal import ROUND_HALF_UP, Decimal
 import re
 import unicodedata
 
@@ -40,6 +41,17 @@ def numbers_in(text) -> set:
     return out
 
 
+def _decimals(n):
+    return len(n.split(".")[1]) if "." in n else 0
+
+
+def _covered(c, sources):
+    """c equals a source number, or is that number rounded to fewer decimals (53 for 52.9, never 53 for 52.4)."""
+    d = _decimals(c)
+    return any(c == s or (d < _decimals(s) and Decimal(s).quantize(Decimal(1).scaleb(-d), ROUND_HALF_UP) == Decimal(c))
+               for s in sources)
+
+
 def check_argument(arg, facts_by_id) -> tuple:
     """(verified, reason). Every cited fact must exist and be verified; every number in the claim must be in them."""
     ids = arg.get("fact_ids") or []
@@ -49,6 +61,7 @@ def check_argument(arg, facts_by_id) -> tuple:
     if any(f is None or not f.get("verified") for f in cited):
         return False, "cited fact not found or unverified"
     src = " ".join(f"{f.get('quote') or ''} {f.get('fact') or ''}" for f in cited)
-    if not numbers_in(arg.get("claim") or "") <= numbers_in(src):
+    src_nums = numbers_in(src)
+    if not all(_covered(c, src_nums) for c in numbers_in(arg.get("claim") or "")):
         return False, "number not found in cited sources"
     return True, ""

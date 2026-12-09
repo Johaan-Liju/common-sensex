@@ -57,11 +57,11 @@ flowchart LR
 | 3 | Commits to a forecast | Probability of beating the Nifty 50 over 4 weeks, anchored to a base rate; every forecast is logged to `data/forecasts.jsonl` so it can be checked later | Built |
 | 4 | Cites everything | Every claim carries a source id and exact quote; plain code verifies the quote and every number | Built |
 | 5 | Rejects manipulation | Firewall: source tiers, corroboration, hype-burst and hidden-instruction checks | Built |
-| 6 | Manages risk | Paper portfolio with position, sector and drawdown limits, plus stress tests | Planned |
+| 6 | Manages risk | ₹10 lakh paper portfolio: money without a clear edge stays in the Nifty 50 index; limits of 20% per stock, 30% per sector and 5% cash; half to cash at an 8% drawdown and all at 12%; market, sector and worst-4-weeks stress tests plus 95% value at risk | Built |
 | 7 | Explains simply | Plain-language summary for a first-time investor; Hindi voice as a stretch goal | Planned |
 | 8 | Stays within guardrails | Paper trades only, risk disclosure on every output, no promised returns | Planned |
 
-Built and tested: the LLM client (`llm.py`), the live data layer (`data.py`), the firewall (`firewall.py`), the agents and judge (`agents.py`) and the citation checker (`verify.py`). Next: the paper portfolio and the app.
+Built and tested: the LLM client (`llm.py`), the live data layer (`data.py`), the firewall (`firewall.py`), the agents and judge (`agents.py`), the citation checker (`verify.py`) and the paper portfolio (`risk.py`). Next: the app.
 
 ## The Market Shock round
 
@@ -134,6 +134,8 @@ Open a new terminal, then:
 .venv\Scripts\python test_verify.py   # offline tests for the citation checker
 .venv\Scripts\python test_agents.py   # offline tests for the agents and judge
 .venv\Scripts\python agents.py INFY --shock # full live analysis with the Market Shock items
+.venv\Scripts\python test_risk.py     # offline tests for the paper portfolio
+.venv\Scripts\python risk.py          # live paper portfolio, stress tests and value at risk
 ```
 
 ## Project layout
@@ -145,7 +147,7 @@ Open a new terminal, then:
 | `firewall.py` | Source tiers, corroboration, hype and hidden-instruction checks | Done |
 | `agents.py` | Fact extraction, debate and judge | Done |
 | `verify.py` | Quote-matching claim checker | Done |
-| `risk.py` | Paper portfolio, limits and stress tests | Planned |
+| `risk.py` | Paper portfolio, limits and stress tests | Done |
 | `app.py` | Streamlit app with the add-to-feed box | Planned |
 
 ## AI coding assistants

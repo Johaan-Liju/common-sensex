@@ -28,4 +28,15 @@ assert check_argument({"claim": "Guidance of 9.5% helps.", "fact_ids": ["f1"]}, 
 assert not check_argument({"claim": "ok", "fact_ids": ["f9"]}, F)[0]
 assert not check_argument({"claim": "ok", "fact_ids": ["f1", "f2"]}, F)[0]
 assert not check_argument({"claim": "ok", "fact_ids": []}, F)[0]
+
+def ok(claim, fact):
+    return check_argument({"claim": claim, "fact_ids": ["x"]}, {"x": {"verified": True, "quote": "", "fact": fact}})[0]
+
+
+assert ok("up 53%", "up 52.9%") and ok("up 32%", "volatility 31.8%") and ok("up 1,253", "price 1,252.80")
+assert ok("price 1,252.8", "price 1,252.80") and ok("return 6.0%", "return 6.04%")
+assert not ok("up 53%", "up 52.4%")  # rounds to 52, not 53
+assert not ok("up 52.9%", "up 53%")  # claim more precise than source
+assert not ok("up 13.41%", "up 6.04%")
+assert ok("about 35 windows", "~35 windows") and ok("~35 windows", "about 35 independent")
 print("all tests passed")

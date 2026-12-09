@@ -5,3 +5,5 @@
 {"run_at": "2026-12-09T20:33:41+05:30", "symbol": "INFY", "probability": 0.5185118219749653, "base_rate": 0.5285118219749653, "horizon_end": "2027-01-06", "last_price": 1252.8, "last_nifty": 25963.35}
 {"run_at": "2026-12-09T20:35:22+05:30", "symbol": "INFY", "probability": 0.5085118219749653, "base_rate": 0.5285118219749653, "horizon_end": "2027-01-06", "last_price": 1252.8, "last_nifty": 25963.35}
 {"run_at": "2026-12-09T20:37:34+05:30", "symbol": "INFY", "probability": 0.5085118219749653, "base_rate": 0.5285118219749653, "horizon_end": "2027-01-06", "last_price": 1252.8, "last_nifty": 25963.35}
+{"run_at": "2026-12-09T20:43:37+05:30", "symbol": "INFY", "probability": 0.4885118219749653, "base_rate": 0.5285118219749653, "test": false, "user_items": 0, "horizon_end": "2027-01-06", "last_price": 1252.8, "last_nifty": 25963.35}
+{"run_at": "2026-12-09T20:45:07+05:30", "symbol": "INFY", "probability": 0.5335118219749653, "base_rate": 0.5285118219749653, "test": true, "user_items": 3, "horizon_end": "2027-01-06", "last_price": 1252.8, "last_nifty": 25963.35}
