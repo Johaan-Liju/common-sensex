@@ -146,6 +146,42 @@ Open a new terminal, then:
 .venv\Scripts\python -m uvicorn api:app --port 8000   # start the API, then open http://localhost:8000/docs
 ```
 
+## Accessibility
+
+Target: WCAG 2.2 AA.
+
+What is done:
+
+- Keyboard and focus management: everything works with the keyboard, focus moves to the progress heading when a run starts and to the forecast when it finishes, and focus outlines are always visible.
+- A skip link, landmarks (header, nav, main, footer) and one h1 with a clean heading order.
+- Live progress announcements through a polite status region, so screen readers hear each stage finish.
+- Every input has a visible label, a hint and an inline error that is linked to the field and announced.
+- Colour is never the only signal: every status has a word and its own icon shape.
+- Contrast: every text pair is at least 6.05:1 (the lowest is the red error text on the notice background; 4.5:1 is needed) and the lowest non-text pair is 3.74:1 (3:1 is needed), in light and dark mode.
+- Dark mode and reduced motion (`prefers-reduced-motion`) are supported.
+- The layout reflows down to 320 px wide, and buttons and links are at least 44 px high.
+- Read aloud (speech synthesis) for the summary in English and Hindi.
+- A full Hindi interface: an English / Hindi switch (remembered), with `lang` set on the page. Model-written content stays as written, and the forecast summary is translated through `/api/explain` in Hindi mode.
+- A text-size control (A / A+ / A++, remembered) and "What does this mean?" definitions for base rate, drawdown, value at risk, tier and corroboration.
+
+How it is tested:
+
+- `npm test` runs the stream parser check and an automated test (vitest, jsdom, axe-core) that renders the empty and results states and asserts 0 axe violations, one h1, a skip link, labelled inputs, a live region, `lang="hi"` on the Hindi text, and that the language switch changes `lang` and the labels. jsdom cannot judge colour, so that test turns off axe's `color-contrast` rule; `npm run contrast` checks every palette pair instead.
+- `npm run contrast` checks the colour pairs against WCAG ratios in light and dark mode.
+- axe-core in a real browser: 0 violations after a full analysis, in English and in Hindi (light mode on desktop; re-check dark and mobile views after UI changes).
+
+Known gaps: no manual screen-reader pass (NVDA, VoiceOver, TalkBack) has been done yet. Hindi dates still show English month names.
+
+## Run the frontend
+
+```powershell
+cd frontend
+npm install
+npm run build   # writes frontend/dist, which the API serves at http://localhost:8000
+npm test        # stream check plus the accessibility test
+npm run contrast
+```
+
 ## Project layout
 
 | File | Purpose | Status |

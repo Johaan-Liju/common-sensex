@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { streamAnalyze } from "./sse.js";
+import { postJSON, streamAnalyze } from "./sse.js";
+import { LangCtx, useT } from "./i18n.js";
 import { useFetch } from "./useFetch.js";
 import { ErrorBox, STAGES, Status } from "./util.jsx";
 import { Debate, Evidence, Firewall, Forecast, Portfolio, Speech, TrackRecord } from "./Sections.jsx";
@@ -7,21 +8,46 @@ import { Debate, Evidence, Firewall, Forecast, Portfolio, Speech, TrackRecord } 
 const MAX_ITEMS = 5;
 const EMPTY_RUN = { status: "idle", stages: {}, dataEv: null, fw: null, facts: null, args: null, result: null, error: null };
 
-const clock = (s) => `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`;
 
 function Field({ id, label, required, error, hint, children }) {
+  const t = useT();
   const described = [hint && `${id}-hint`, error && `${id}-err`].filter(Boolean).join(" ") || undefined;
   return (
     <div className="field">
-      <label htmlFor={id}>{label} <span className="req">{required ? "(required)" : "(optional)"}</span></label>
+      <label htmlFor={id}>{label} <span className="req">{required ? t("required") : t("optional")}</span></label>
       {hint && <p id={`${id}-hint`} className="muted hint">{hint}</p>}
       {children({ "aria-describedby": described, "aria-invalid": error ? "true" : undefined })}
-      {error && <p id={`${id}-err`} className="field-error" role="alert"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" style={{flex:"none",alignSelf:"center",stroke:"currentColor",strokeWidth:2.2,fill:"none"}}><path d="M12 3L2 21h20z M12 10v5 M12 18v.5" /></svg><span>Error: {error}</span></p>}
+      {error && <p id={`${id}-err`} className="field-error" role="alert"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" style={{flex:"none",alignSelf:"center",stroke:"currentColor",strokeWidth:2.2,fill:"none"}}><path d="M12 3L2 21h20z M12 10v5 M12 18v.5" /></svg><span>{t("error", { m: error })}</span></p>}
     </div>
   );
 }
 
+function Switch({ label, value, onChange, options }) {
+  return (
+    <div role="group" aria-label={label} className="switch">
+      {options.map(([v, text, name]) => (
+        <button key={v} type="button" className="secondary" aria-pressed={value === v} onClick={() => onChange(v)} lang={name ? undefined : v}>{text}{name && <span className="sr-only"> {name}</span>}</button>
+      ))}
+    </div>
+  );
+}
+
+const stored = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
+
 export default function App() {
+  const [lang, setLang] = useState(() => stored("lang", "en"));
+  const [size, setSize] = useState(() => stored("size", "1"));
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.style.fontSize = { 1: "100%", 2: "125%", 3: "150%" }[size];
+    try { localStorage.setItem("lang", lang); localStorage.setItem("size", size); } catch { /* private mode */ }
+  }, [lang, size]);
+  return <LangCtx.Provider value={lang}><Main lang={lang} setLang={setLang} size={size} setSize={setSize} /></LangCtx.Provider>;
+}
+
+function Main({ lang, setLang, size, setSize }) {
+  const t = useT();
+  const clock = (s) => t("clock", { m: Math.floor(s / 60), s: String(s % 60).padStart(2, "0") });
   const universe = useFetch("/api/universe");
   const [symbol, setSymbol] = useState("INFY");
   const demos = useFetch(`/api/demo-items?symbol=${symbol}`);
@@ -39,6 +65,19 @@ export default function App() {
   const forecastRef = useRef(null);
   const abortRef = useRef(null);
   const running = run.status === "running";
+  const [hi, setHi] = useState({ loading: false, error: null, data: null });
+  const summary = run.result?.forecast?.summary;
+  const explain = async () => {
+    setHi({ loading: true, error: null, data: null });
+    try {
+      setHi({ loading: false, error: null, data: await postJSON("/api/explain", { result: { forecast: { summary } }, lang: "hi" }) });
+    } catch (e) {
+      setHi({ loading: false, error: e.message, data: null });
+    }
+  };
+  // In Hindi mode the summary is translated automatically, once per result.
+  useEffect(() => { if (lang === "hi" && summary && !hi.data && !hi.loading && !hi.error) explain(); }, [lang, summary]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setHi({ loading: false, error: null, data: null }); }, [summary]);
 
   useEffect(() => {
     if (!running) return;
@@ -50,18 +89,18 @@ export default function App() {
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const addItem = (it) => {
-    if (items.length >= MAX_ITEMS) return setNote(`You can add at most ${MAX_ITEMS} items. Remove one first.`);
+    if (items.length >= MAX_ITEMS) return setNote(t("note.max", { n: MAX_ITEMS }));
     setItems((l) => [...l, it]);
-    setNote(`Added: ${it.title}.`);
+    setNote(t("note.added", { t: it.title }));
   };
-  const removeItem = (i) => { setNote(`Removed: ${items[i].title}.`); setItems((l) => l.filter((_, j) => j !== i)); };
+  const removeItem = (i) => { setNote(t("note.removed", { t: items[i].title })); setItems((l) => l.filter((_, j) => j !== i)); };
 
   const submitOwn = (e) => {
     e.preventDefault();
     const err = {};
-    if (!form.text.trim()) err.text = "Enter the news text, for example a rumour or headline you want checked.";
-    if (form.text.length > 2000) err.text = "The text is too long. Use 2000 characters or fewer.";
-    if (form.url.trim() && !/^https?:\/\/\S+$/i.test(form.url.trim())) err.url = "The link must start with http:// or https://.";
+    if (!form.text.trim()) err.text = t("e.text.empty");
+    if (form.text.length > 2000) err.text = t("e.text.long");
+    if (form.url.trim() && !/^https?:\/\/\S+$/i.test(form.url.trim())) err.url = t("e.url");
     setErrors(err);
     const bad = Object.keys(err)[0];
     if (bad) return document.getElementById(`own-${bad}`).focus();
@@ -75,22 +114,22 @@ export default function App() {
     const t0 = Date.now();
     setElapsed(0);
     setRun({ ...EMPTY_RUN, status: "running", stages: { data: "running" } });
-    setLive("Analysis started. This takes about 2 minutes.");
+    setLive(t("live.start"));
     progressRef.current?.focus();
     let finished = false;
     const fail = (msg) => {
       finished = true;
-      setRun((r) => ({ ...r, status: "error", error: msg, stages: Object.fromEntries(STAGES.map(([k]) => [k, r.stages[k] === "running" ? "failed" : r.stages[k]])) }));
-      setLive("The analysis failed. " + msg);
+      setRun((r) => ({ ...r, status: "error", error: msg, stages: Object.fromEntries(STAGES.map((k) => [k, r.stages[k] === "running" ? "failed" : r.stages[k]])) }));
+      setLive(t("live.fail", { m: msg }));
     };
     const onEvent = ({ name, payload }) => {
       if (name === "error") return fail(payload.error);
       if (name === "result") finished = true;
-      const i = STAGES.findIndex(([k]) => k === name);
+      const i = STAGES.indexOf(name);
       setRun((r) => {
         const stages = { ...r.stages };
         if (i >= 0) {
-          STAGES.forEach(([k], j) => { if (j <= i) stages[k] = "done"; else if (j === i + 1) stages[k] = "running"; });
+          STAGES.forEach((k, j) => { if (j <= i) stages[k] = "done"; else if (j === i + 1) stages[k] = "running"; });
         }
         const next = { ...r, stages };
         if (name === "data") next.dataEv = payload;
@@ -99,19 +138,19 @@ export default function App() {
         if (name === "debate" || name === "skeptic") next.args = payload.arguments;
         if (name === "result") {
           next.status = "done"; next.result = payload; next.args = payload.arguments; next.facts = payload.facts;
-          STAGES.forEach(([k]) => { next.stages[k] = "done"; });
+          STAGES.forEach((k) => { next.stages[k] = "done"; });
         }
         return next;
       });
       if (name === "portfolio") portfolio.setData(payload);
-      if (i >= 0) setLive(`${STAGES[i][1]} finished.`);
-      if (name === "result") setLive(`Analysis complete in ${clock(Math.round((Date.now() - t0) / 1000))}. The forecast is below.`);
+      if (i >= 0) setLive(t("live.stage", { s: t("stage." + STAGES[i]) }));
+      if (name === "result") setLive(t("live.done", { c: clock(Math.round((Date.now() - t0) / 1000)) }));
     };
     try {
       await streamAnalyze("", { symbol, items: items.map(({ text, source, url }) => ({ text, source, url })) }, onEvent, ctl.signal);
-      if (!finished) fail("The connection closed before the analysis finished.");
+      if (!finished) fail(t("err.conn"));
     } catch (e) {
-      if (e.name !== "AbortError") fail(e.message || "The analysis could not be started.");
+      if (e.name !== "AbortError") fail(e.message || t("err.start"));
     }
   };
 
@@ -121,32 +160,36 @@ export default function App() {
 
   return (
     <>
-      <a className="skip" href="#main">Skip to main content</a>
+      <a className="skip" href="#main">{t("skip")}</a>
       <header>
-        <h1>Common Sensex</h1>
-        <p className="lede">Research for first-time investors. Pick a large Indian company. We check the news, argue both sides, and estimate the chance it beats the Nifty 50 over the next 4 weeks.</p>
-        <p className="notice"><strong>Education, not investment advice. Paper trading only.</strong></p>
+        <div className="toolbar">
+          <Switch label={t("lang.label")} value={lang} onChange={setLang} options={[["en", "English"], ["hi", "हिन्दी"]]} />
+          <Switch label={t("size.label")} value={size} onChange={setSize} options={[["1", "A", t("size.name.1")], ["2", "A+", t("size.name.2")], ["3", "A++", t("size.name.3")]]} />
+        </div>
+        <h1>{t("title")}</h1>
+        <p className="lede">{t("lede")}</p>
+        <p className="notice"><strong>{t("notice")}</strong></p>
       </header>
-      <nav aria-label="Page sections">
+      <nav aria-label={t("nav.label")}>
         <ul>
-          <li><a href="#run">Run an analysis</a></li>
-          <li><a href="#progress">Progress</a></li>
-          {fw && <li><a href="#h-firewall">Firewall</a></li>}
-          {facts && <li><a href="#h-evidence">Evidence</a></li>}
-          {args && <li><a href="#h-debate">Debate</a></li>}
-          {result && <li><a href="#h-forecast">Forecast</a></li>}
-          <li><a href="#h-portfolio">Portfolio</a></li>
-          <li><a href="#h-track">Track record</a></li>
+          <li><a href="#run">{t("nav.run")}</a></li>
+          <li><a href="#progress">{t("nav.progress")}</a></li>
+          {fw && <li><a href="#h-firewall">{t("nav.firewall")}</a></li>}
+          {facts && <li><a href="#h-evidence">{t("nav.evidence")}</a></li>}
+          {args && <li><a href="#h-debate">{t("nav.debate")}</a></li>}
+          {result && <li><a href="#h-forecast">{t("nav.forecast")}</a></li>}
+          <li><a href="#h-portfolio">{t("nav.portfolio")}</a></li>
+          <li><a href="#h-track">{t("nav.track")}</a></li>
         </ul>
       </nav>
       <main id="main" tabIndex={-1}>
         <section id="run" aria-labelledby="h-run">
-          <h2 id="h-run">Run an analysis</h2>
+          <h2 id="h-run">{t("h.run")}</h2>
           {universe.error && <ErrorBox message={universe.error} onRetry={universe.reload} />}
-          {universe.loading && <p>Loading companies…</p>}
+          {universe.loading && <p>{t("loading.companies")}</p>}
           {stocks.length > 0 && (
             <fieldset>
-              <legend>Company</legend>
+              <legend>{t("company")}</legend>
               {stocks.map((s) => (
                 <label key={s.symbol} className="radio">
                   <input type="radio" name="stock" value={s.symbol} checked={symbol === s.symbol} onChange={() => setSymbol(s.symbol)} disabled={running} />
@@ -156,66 +199,66 @@ export default function App() {
             </fieldset>
           )}
 
-          <h3>Test the firewall</h3>
-          <p>Add a made-up or real item and see whether the firewall catches it. Runs with added items are not saved to the track record.</p>
+          <h3>{t("h.testfw")}</h3>
+          <p>{t("testfw.p")}</p>
           {demos.error && <ErrorBox message={demos.error} onRetry={demos.reload} />}
-          {demos.loading && !demos.data && <p>Loading demo items…</p>}
+          {demos.loading && !demos.data && <p>{t("loading.demos")}</p>}
           <ul className="plain actions">
             {demos.data?.items.map((d) => {
               const added = items.some((i) => i.key === d.id);
               return (
                 <li key={d.id}>
                   <button type="button" className="secondary" disabled={added || running}
-                    onClick={() => addItem({ key: d.id, title: `${d.title} (demo test item)`, text: d.text, source: d.source, url: "", demo: true })}>
-                    Add demo test item: {d.title}
+                    onClick={() => addItem({ key: d.id, title: `${d.title}${t("demo.suffix")}`, text: d.text, source: d.source, url: "", demo: true })}>
+                    {t("demo.add", { t: d.title })}
                   </button>
                 </li>
               );
             })}
           </ul>
 
-          <h3 id="h-own">Add your own news item</h3>
+          <h3 id="h-own">{t("h.own")}</h3>
           <form onSubmit={submitOwn} noValidate aria-labelledby="h-own">
-            <Field id="own-text" label="News text" required error={errors.text} hint="A headline, WhatsApp message or tip. Up to 2000 characters.">
+            <Field id="own-text" label={t("f.text")} required error={errors.text} hint={t("f.text.hint")}>
               {(p) => <textarea id="own-text" rows={4} maxLength={2100} value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} disabled={running} {...p} />}
             </Field>
-            <Field id="own-source" label="Source" hint="Where it came from, such as a newspaper or WhatsApp.">
+            <Field id="own-source" label={t("f.source")} hint={t("f.source.hint")}>
               {(p) => <input id="own-source" type="text" maxLength={100} value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} disabled={running} {...p} />}
             </Field>
-            <Field id="own-url" label="Link" error={errors.url} hint="Starting with http:// or https://. A link to a trusted site makes the item more believable to the firewall.">
+            <Field id="own-url" label={t("f.url")} error={errors.url} hint={t("f.url.hint")}>
               {(p) => <input id="own-url" type="url" maxLength={500} value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} disabled={running} {...p} />}
             </Field>
-            <button type="submit" className="secondary" disabled={running}>Add this item</button>
+            <button type="submit" className="secondary" disabled={running}>{t("f.add")}</button>
           </form>
           <p role="status" className="muted">{note}</p>
 
-          <h3>Added to the feed ({items.length} of {MAX_ITEMS})</h3>
-          {items.length === 0 ? <p>Nothing added. The analysis uses live news and filings only.</p> : (
+          <h3>{t("h.added", { n: items.length, max: MAX_ITEMS })}</h3>
+          {items.length === 0 ? <p>{t("added.none")}</p> : (
             <ul className="plain">
               {items.map((it, i) => (
                 <li key={it.key} className="card item-row">
-                  <span>{it.demo && <strong>Demo test item: </strong>}{it.demo ? it.title.replace(" (demo test item)", "") : it.title}</span>
+                  <span>{it.demo && <strong>{t("demo.tag")}: </strong>}{it.demo ? it.title.replace(t("demo.suffix"), "") : it.title}</span>
                   <button type="button" className="secondary" disabled={running} onClick={() => removeItem(i)}>
-                    Remove<span className="sr-only"> item: {it.title}</span>
+                    {t("remove")}<span className="sr-only">{t("remove.sr", { t: it.title })}</span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          <p><button type="button" onClick={start} disabled={running || !stocks.length}>{running ? "Analysis running…" : `Run analysis for ${stockName}`}</button></p>
+          <p><button type="button" onClick={start} disabled={running || !stocks.length}>{running ? t("run.running") : t("run.btn", { n: stockName })}</button></p>
         </section>
 
         <section id="progress" aria-labelledby="h-progress">
-          <h2 id="h-progress" ref={progressRef} tabIndex={-1}>Progress</h2>
+          <h2 id="h-progress" ref={progressRef} tabIndex={-1}>{t("h.progress")}</h2>
           <p role="status" className="sr-only">{live}</p>
-          {run.status === "idle" && <p>No analysis yet. Choose a company and run it. A full run takes about 2 minutes.</p>}
+          {run.status === "idle" && <p>{t("progress.idle")}</p>}
           {run.status !== "idle" && (
             <>
-              <p>Elapsed: <strong>{clock(elapsed)}</strong>{running && " of about 2 minutes"}</p>
+              <p>{t("elapsed")} <strong>{clock(elapsed)}</strong>{running && t("elapsed.of")}</p>
               <ol className="stages">
-                {STAGES.map(([k, label]) => {
+                {STAGES.map((k) => {
                   const s = run.stages[k] || "waiting";
-                  return <li key={k}><span>{label}</span> <Status kind={s} label={{ waiting: "Waiting", running: "Running", done: "Done", failed: "Failed" }[s]} /></li>;
+                  return <li key={k}><span>{t("stage." + k)}</span> <Status kind={s} label={t("st." + s)} /></li>;
                 })}
               </ol>
             </>
@@ -226,16 +269,16 @@ export default function App() {
         {fw && <Firewall fw={fw} dataEv={run.dataEv} />}
         {facts && <Evidence facts={facts} priceFacts={result?.price_facts} />}
         {args && <Debate args={args} />}
-        {result && <Forecast result={result} headingRef={forecastRef} />}
-        {result && <Speech summary={result.forecast.summary} />}
+        {result && <Forecast result={result} headingRef={forecastRef} hi={hi} />}
+        {result && <Speech summary={result.forecast.summary} hi={hi} explain={explain} />}
         <Portfolio state={portfolio} onRetry={portfolio.reload} />
         <TrackRecord state={track} />
       </main>
       <footer>
-        <h2>About this desk</h2>
-        <p><strong>Education, not investment advice. Paper trading only.</strong> Forecasts are estimates and can be wrong. Past performance does not predict future returns. Never invest money you cannot afford to lose.</p>
-        <p>Data sources: Yahoo Finance (via yfinance) for prices, Google News for headlines, and NSE (National Stock Exchange of India) for company filings.</p>
-        <p>Models, run on NVIDIA's API: Nemotron 3.5 Lightning 30B (facts and debate) and Nemotron 3.5 Super 120B (judge).</p>
+        <h2>{t("h.about")}</h2>
+        <p><strong>{t("notice")}</strong> {t("foot.disc")}</p>
+        <p>{t("foot.data")}</p>
+        <p>{t("foot.models")}</p>
       </footer>
     </>
   );

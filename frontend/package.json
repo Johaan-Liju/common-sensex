@@ -7,16 +7,21 @@
     "dev": "vite",
     "build": "vite build",
     "contrast": "node scripts/contrast.mjs",
-    "test": "node scripts/sse-check.mjs",
-    "a11y": "node scripts/a11y.mjs"
+    "test": "node scripts/sse-check.mjs && npm run test:a11y",
+    "a11y": "node scripts/a11y.mjs",
+    "test:a11y": "vitest run"
   },
   "dependencies": {
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@vitejs/plugin-react": "^4.3.4",
     "axe-core": "^4.10.2",
-    "vite": "^5.4.11"
+    "jsdom": "^25.0.1",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.9"
   }
 }

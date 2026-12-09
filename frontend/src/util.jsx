@@ -1,18 +1,17 @@
-export const STAGES = [
-  ["data", "Fetching live data"],
-  ["firewall", "Firewall"],
-  ["facts", "Facts"],
-  ["debate", "Debate"],
-  ["skeptic", "Skeptic"],
-  ["judge", "Judge"],
-  ["portfolio", "Portfolio"],
-];
+import { useT } from "./i18n.js";
 
-export const TIERS = {
-  1: "Exchange filing / regulator",
-  2: "Major business press",
-  3: "Low-reliability source",
-};
+export const STAGES = ["data", "firewall", "facts", "debate", "skeptic", "judge", "portfolio"];
+
+/** "What does this mean?" definition, as a native details element next to the term. */
+export function Define({ k }) {
+  const t = useT();
+  return (
+    <details className="define">
+      <summary>{t("def.q")}<span className="sr-only"> ({t("term." + k)})</span></summary>
+      <p>{t("def." + k)}</p>
+    </details>
+  );
+}
 
 export const pct = (x, d = 1) => (x == null ? "n/a" : `${(x * 100).toFixed(d)}%`);
 export const rs = (x) => (x == null ? "n/a" : `Rs ${Math.round(x).toLocaleString("en-IN")}`);
@@ -27,10 +26,11 @@ export const Time = ({ iso }) => (iso && !isNaN(new Date(iso)) ? <time dateTime=
 
 /** A link that says where it goes; external links announce the new tab. Only http(s) URLs become links. */
 export function ExtLink({ href, children }) {
+  const t = useT();
   if (!/^https?:\/\//i.test(href || "")) return <span>{children}</span>;
   return (
     <a href={href} target="_blank" rel="noopener noreferrer">
-      {children}<span className="sr-only"> (opens in new tab)</span>
+      {children}<span className="sr-only">{t("new.tab")}</span>
     </a>
   );
 }
@@ -56,10 +56,11 @@ export function Status({ kind, label }) {
 }
 
 export function ErrorBox({ message, onRetry }) {
+  const t = useT();
   return (
     <div className="error-box" role="alert">
-      <p><strong>Something went wrong.</strong> {message}</p>
-      {onRetry && <button type="button" onClick={onRetry}>Try again</button>}
+      <p><strong>{t("wrong")}</strong> {message}</p>
+      {onRetry && <button type="button" onClick={onRetry}>{t("retry")}</button>}
     </div>
   );
 }
