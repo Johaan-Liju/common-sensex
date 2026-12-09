@@ -1,6 +1,8 @@
 """Steps 3-4: price facts, base rate, fact extraction, bull/bear/skeptic debate, judge. Never raises on LLM failure."""
+import copy
 import json
 import math
+import re
 import statistics
 import sys
 import time
@@ -9,8 +11,9 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import data
+import guardrails
 import llm
-from verify import check_argument, check_quote
+from verify import check_argument, check_quote, numbers_in
 
 LOG_PATH = Path(__file__).parent / "data" / "forecasts.jsonl"
 HORIZON = 20  # trading days = 4 weeks
@@ -84,7 +87,7 @@ def load_forecasts(include_test=False):
 
 def _ask(messages, tier, errors, label, **kw):
     try:
-        return llm.chat_json(messages, tier, **kw)
+        return llm.chat_json(messages, tier, **{"temperature": 0, **kw})
     except Exception as e:
         errors.append(f"{label}: {str(e)[:300]}")
         return None
@@ -153,6 +156,8 @@ def _args_from(res, side, errors_key="arguments", limit=4):
 def _verify(args, facts_by_id):
     for a in args:
         a["verified"], a["reason"] = check_argument(a, facts_by_id)
+        if issues := guardrails.check(a["claim"]):  # struck before the judge sees it
+            a["verified"], a["reason"] = False, f"guardrail: {issues[0]}"
 
 
 def _debate(pfacts, vfacts, base, errors):
@@ -194,6 +199,9 @@ def _skeptic(ctx, args, errors):
 
 def _num(x):
     try:
+        if isinstance(x, str):  # "+2", "2 points", "-1.5 pts"
+            m = re.search(r"[-+]?\d+(?:\.\d+)?", x.replace("−", "-"))
+            x = m.group(0) if m else x
         v = float(x)
         return v if math.isfinite(v) else 0.0
     except (TypeError, ValueError):
@@ -226,7 +234,14 @@ def _judge(base, pfacts, vargs, watch, errors):
     return None
 
 
-def analyze(symbol, screened, prices) -> dict:
+def analyze(symbol, screened, prices, on_event=None) -> dict:
+    def emit(stage, payload):
+        try:
+            if on_event:
+                on_event(stage, copy.deepcopy(payload))
+        except Exception as e:  # a broken listener must never break the analysis
+            errors.append(f"on_event {stage}: {e}")
+
     t0 = time.time()
     errors, timings = [], {}
     run_at = data.now_ist()
@@ -244,6 +259,7 @@ def analyze(symbol, screened, prices) -> dict:
     t = time.time()
     facts = extract_facts(items, errors) if items else []
     timings["facts"] = time.time() - t
+    emit("facts", {"facts": facts})
     vfacts = [f for f in facts if f["verified"]]
     facts_by_id = {f["id"]: f for f in pfacts + facts}
 
@@ -251,6 +267,7 @@ def analyze(symbol, screened, prices) -> dict:
     ctx, bull, bear = _debate(pfacts, vfacts, base, errors)
     _verify(bull + bear, facts_by_id)
     timings["debate"] = time.time() - t
+    emit("debate", {"arguments": bull + bear})
 
     t = time.time()
     skeptic = _skeptic(ctx, [a for a in bull + bear if a["verified"]], errors)
@@ -258,6 +275,7 @@ def analyze(symbol, screened, prices) -> dict:
     args = bull + bear + skeptic
     vargs = [a for a in args if a["verified"]]
     timings["skeptic"] = time.time() - t
+    emit("skeptic", {"arguments": args})
 
     t = time.time()
     watch = [{"id": r["id"], "claim": r["claim"]} for r in screened if r["status"] == "watch" and r.get("claim")]
@@ -266,13 +284,22 @@ def analyze(symbol, screened, prices) -> dict:
 
     ok = {a["id"] for a in vargs}
     fc = {"probability": _prob(base["p"], []), "base_rate": base["p"], "adjustments": [], "confidence": "low", "summary": "",
-          "what_would_change_my_mind": "", "if_confirmed": [], "note": base["note"]}
+          "what_would_change_my_mind": "", "if_confirmed": [], "dropped_adjustments": [], "note": base["note"]}
     if res is None:
         fc["probability"] = _prob(base["p"], [])
         fc["note"] = FALLBACK_NOTE + (f" ({base['note']})" if base["note"] else "")
     else:
-        adj = [{"argument_id": str(a.get("argument_id")), "points": max(-MAX_ADJ, min(MAX_ADJ, _num(a.get("points")))),
-                "reason": str(a.get("reason") or "")} for a in _list(res.get("adjustments")) if str(a.get("argument_id")) in ok]
+        key = lambda i: re.sub(r"[^a-z0-9]", "", str(i).lower())  # "Bull_1", "[bull1]", "bull 1" -> "bull1"
+        by_key = {key(i): i for i in ok}
+        adj = []
+        raw = res.get("adjustments")
+        for a in raw if isinstance(raw, list) else []:
+            aid = by_key.get(key(a.get("argument_id"))) if isinstance(a, dict) else None
+            if aid is None:
+                fc["dropped_adjustments"].append({"raw": a, "reason": "unknown or struck argument id"})
+            else:
+                adj.append({"argument_id": aid, "points": max(-MAX_ADJ, min(MAX_ADJ, _num(a.get("points")))),
+                            "reason": str(a.get("reason") or "")})
         fc["adjustments"] = adj
         fc["probability"] = _prob(base["p"], [a["points"] for a in adj])
         conf = str(res.get("confidence") or "").lower()
@@ -289,6 +316,8 @@ def analyze(symbol, screened, prices) -> dict:
     out = {"symbol": symbol, "name": data.UNIVERSE[symbol]["name"], "run_at": run_at,
            "base_rate": {k: base[k] for k in ("p", "windows", "independent_windows", "start", "end")}, "price_facts": pfacts, "facts": facts,
            "arguments": args, "forecast": fc, "blocked_count": blocked, "errors": errors, "disclaimer": DISCLAIMER}
+    guardrails.apply(out)
+    emit("judge", {"forecast": out["forecast"]})
     try:
         user_items = sum(r.get("kind") == "user" for r in screened)
         closes, nifty = prices.get("closes") or {}, prices.get("nifty_closes") or {}
@@ -305,6 +334,32 @@ def analyze(symbol, screened, prices) -> dict:
     timings["total"] = time.time() - t0
     out["timings"] = {k: round(v, 2) for k, v in timings.items()}
     return out
+
+
+DISCLAIMER_HI = ("शिक्षा के लिए, निवेश सलाह नहीं। केवल पेपर ट्रेडिंग। "
+                 "पिछला प्रदर्शन भविष्य के रिटर्न का संकेत नहीं देता।")
+
+
+def explain(result, lang="hi") -> dict:
+    """Judge summary in simple Hindi. Falls back to English (ok False) if a number changes or a guardrail trips."""
+    en = result["forecast"]["summary"]
+    fail = lambda note: {"lang": "en", "text": en, "ok": False, "note": note}
+    if lang != "hi" or not en:
+        return fail("only Hindi is supported and a summary is required")
+    try:
+        res = llm.chat_json([
+            {"role": "system", "content": "You translate English text into simple Hindi (Devanagari) for first-time investors. Reply with JSON only."},
+            {"role": "user", "content": "Translate into simple, everyday Hindi. Keep every number exactly as written, using Western digits 0-9, "
+                                        f'and keep names such as Nifty 50. Answer as {{"hindi": str}}.\n\n<<<\n{_clean(en)}\n>>>'}],
+            "small", temperature=0)
+        hi = str(res["hindi"]).strip()
+    except Exception as e:
+        return fail(f"translation failed: {str(e)[:200]}")
+    if numbers_in(hi) != numbers_in(en):
+        return fail("translation changed a number")
+    if issues := guardrails.check(hi):
+        return fail(f"guardrail: {issues[0]}")
+    return {"lang": "hi", "text": f"{hi} {DISCLAIMER_HI}", "ok": True, "note": ""}
 
 
 if __name__ == "__main__":

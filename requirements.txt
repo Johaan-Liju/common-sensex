@@ -3,3 +3,6 @@ yfinance
 requests
 truststore
 certifi
+fastapi
+uvicorn
+httpx

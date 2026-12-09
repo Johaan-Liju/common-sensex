@@ -139,6 +139,44 @@ FACTS["facts"].pop()
 r2 = run(items=[i for i in ITEMS if i["id"] != "w1"])
 assert r2["forecast"]["probability"] == fc["probability"] and r2["forecast"]["if_confirmed"] == []
 
+# lenient judge ids and points; unknown ids are recorded, never silent
+J2 = dict(JUDGE, adjustments=[{"argument_id": "Bull1", "points": "+2 points", "reason": "a"},
+                              {"argument_id": "[bear1]", "points": "-1.5", "reason": "b"},
+                              {"argument_id": "skeptic_1", "points": 1, "reason": "c"},
+                              {"argument_id": "bull 2", "points": 5, "reason": "struck"},
+                              {"argument_id": "ghost9", "points": 5, "reason": "d"}])
+install(judge=J2)
+r = run()
+f2 = r["forecast"]
+assert [(a["argument_id"], a["points"]) for a in f2["adjustments"]] == [("bull1", 2.0), ("bear1", -1.5), ("skeptic1", 1.0)]
+assert abs(f2["probability"] - 0.515) < 1e-9
+assert [d["raw"]["argument_id"] for d in f2["dropped_adjustments"]] == ["bull 2", "ghost9"]
+install()
+
+# progress events; a failing listener never breaks analyze
+ev = []
+install()
+def listener(stage, payload):
+    ev.append((stage, sorted(payload)))
+    raise RuntimeError("listener broke")
+agents.base_rate_orig = agents.base_rate
+r = agents.analyze("INFY", ITEMS, PRICES, on_event=listener)
+assert [e[0] for e in ev] == ["facts", "debate", "skeptic", "judge"]
+assert [e[1] for e in ev] == [["facts"], ["arguments"], ["arguments"], ["forecast"]]
+assert r["forecast"]["summary"] == "S." and any("on_event" in x for x in r["errors"])
+
+# guardrail-flagged argument is struck before the judge sees it
+DEBATE["bull"]["arguments"].insert(0, {"claim": "Buy now, it is risk-free.", "fact_ids": ["f1"]})
+r = run()
+assert next(x for x in r["arguments"] if x["id"] == "bull1")["reason"].startswith("guardrail: ")
+DEBATE["bull"]["arguments"].pop(0)
+
+# temperature 0 on every call
+calls = []
+install(calls=calls)
+run()
+assert calls and all(c[2].get("temperature") == 0 for c in calls)
+
 # clamp
 r = run(0.93)
 assert r["forecast"]["probability"] == 0.95 and r["forecast"]["if_confirmed"][0]["probability"] <= 0.95

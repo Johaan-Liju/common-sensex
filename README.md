@@ -8,6 +8,10 @@ Built for the promptwaves hackathon (jsmyn.labs), problem statement *Signal in t
 
 ---
 
+## Chosen vertical
+
+**Signal in the noise** (promptwaves, jsmyn.labs): a multi-agent AI research desk for Indian retail investors that is right, sourced and hard to fool. The persona is a first-time investor aged 18–35 who gets stock tips from friends, WhatsApp, Telegram and YouTube, and needs to know which ones to trust.
+
 ## The problem
 
 Millions of first-time investors in India pick stocks from tips, social media hype and headlines. AI can now read filings and summarise markets, but most AI "research" can't be trusted with real decisions: it invents numbers, gives no sources, makes vague calls that can never be tested, and can be steered by planted rumours or hidden instructions in a document.
@@ -88,7 +92,8 @@ Judges can add any item to the feed and re-run the analysis live, as the rules r
 | Models | NVIDIA Nemotron 3.5 via the NVIDIA API, Groq as fallback (see below) |
 | Model client | Official `openai` Python package, pointed at each provider's OpenAI-compatible endpoint |
 | Market data | `yfinance`, Google News RSS, NSE corporate announcements |
-| App | Streamlit (planned) |
+| Backend API | FastAPI with server-sent events (`api.py`) |
+| Frontend | React (in progress) |
 
 ## Models used
 
@@ -136,6 +141,9 @@ Open a new terminal, then:
 .venv\Scripts\python agents.py INFY --shock # full live analysis with the Market Shock items
 .venv\Scripts\python test_risk.py     # offline tests for the paper portfolio
 .venv\Scripts\python risk.py          # live paper portfolio, stress tests and value at risk
+.venv\Scripts\python test_guardrails.py # offline tests for the guardrails
+.venv\Scripts\python test_api.py      # offline tests for the API
+.venv\Scripts\python -m uvicorn api:app --port 8000   # start the API, then open http://localhost:8000/docs
 ```
 
 ## Project layout
@@ -148,11 +156,22 @@ Open a new terminal, then:
 | `agents.py` | Fact extraction, debate and judge | Done |
 | `verify.py` | Quote-matching claim checker | Done |
 | `risk.py` | Paper portfolio, limits and stress tests | Done |
-| `app.py` | Streamlit app with the add-to-feed box | Planned |
+| `guardrails.py` | Blocks promised returns, trade instructions and price targets in any model-written text | Done |
+| `api.py` | FastAPI backend: streams each stage live, add-to-feed for judges, portfolio, forecasts, Hindi explanation; docs at `/docs` | Done |
+| `frontend/` | React app with the add-to-feed box | In progress |
 
 ## AI coding assistants
 
 _TODO: list the AI coding assistants used to build this project (required by the hackathon rules)._
+
+## Assumptions
+
+- **Universe:** five large Nifty 50 stocks (Reliance, TCS, HDFC Bank, Infosys, ITC), so every analysis finishes live in about two minutes.
+- **Forecast target:** the chance a stock beats the Nifty 50 over the next 4 weeks (20 trading days), anchored to that stock's own last 3 years. The overlapping historical windows are not independent, and the README and app say so.
+- **Trusted sources:** NSE/BSE filings, regulators and the company's own website are the most reliable (tier 1), established national business press next (tier 2), everything else lowest (tier 3). A big claim needs a tier-1 source or two independent reliable outlets reporting the same event, with matching direction and numbers.
+- **Live data first:** a saved copy is used only when a source is down, and it is labelled with when it was fetched. NSE may block some cloud servers, in which case filings come from that labelled copy.
+- **Paper trading only:** ₹10 lakh of pretend money, 0.1% cost per trade, no broker connection.
+- **Models can be wrong:** every model output is checked by plain code (quotes, numbers, guardrails), and the system falls back to the historical base rate if the models are unavailable.
 
 ## Disclaimer
 
