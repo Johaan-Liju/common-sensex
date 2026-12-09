@@ -72,8 +72,8 @@ def chat(messages, tier="small", **kwargs) -> str:
     raise RuntimeError("All LLM providers failed (set at least one of: %s). %s" % (keys, "; ".join(errors)))
 
 
-def chat_json(messages, tier="small") -> dict:
-    raw = chat(messages, tier)
+def chat_json(messages, tier="small", **kwargs) -> dict:
+    raw = chat(messages, tier, **kwargs)
     text = re.sub(r"```(?:json)?", "", raw)
     i, j = text.find("{"), text.rfind("}")
     try:

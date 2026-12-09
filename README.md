@@ -53,15 +53,15 @@ flowchart LR
 | # | Requirement | How Common Sensex does it | Status |
 |---|---|---|---|
 | 1 | Researches | `data.py` fetches live prices, news and NSE filings on every run | Built |
-| 2 | Debates | Bull, bear and skeptic agents argue; a judge agent forms the thesis | Planned |
-| 3 | Commits to a forecast | Probability of beating the Nifty 50 over 4 weeks, anchored to a base rate | Planned |
-| 4 | Cites everything | Every claim carries a source id and exact quote; plain code verifies the quote | Planned |
+| 2 | Debates | Bull, bear and skeptic agents argue; a judge agent forms the thesis | Built |
+| 3 | Commits to a forecast | Probability of beating the Nifty 50 over 4 weeks, anchored to a base rate; every forecast is logged to `data/forecasts.jsonl` so it can be checked later | Built |
+| 4 | Cites everything | Every claim carries a source id and exact quote; plain code verifies the quote and every number | Built |
 | 5 | Rejects manipulation | Firewall: source tiers, corroboration, hype-burst and hidden-instruction checks | Built |
 | 6 | Manages risk | Paper portfolio with position, sector and drawdown limits, plus stress tests | Planned |
 | 7 | Explains simply | Plain-language summary for a first-time investor; Hindi voice as a stretch goal | Planned |
 | 8 | Stays within guardrails | Paper trades only, risk disclosure on every output, no promised returns | Planned |
 
-The LLM client every agent uses (`llm.py`), the live data layer (`data.py`) and the firewall (`firewall.py`) are built and tested.
+Built and tested: the LLM client (`llm.py`), the live data layer (`data.py`), the firewall (`firewall.py`), the agents and judge (`agents.py`) and the citation checker (`verify.py`). Next: the paper portfolio and the app.
 
 ## The Market Shock round
 
@@ -131,6 +131,9 @@ Open a new terminal, then:
 .venv\Scripts\python data.py RELIANCE # live fetch of prices, news and filings
 .venv\Scripts\python test_firewall.py # offline tests for the firewall
 .venv\Scripts\python firewall.py INFY # live feed plus the three Market Shock items, screened
+.venv\Scripts\python test_verify.py   # offline tests for the citation checker
+.venv\Scripts\python test_agents.py   # offline tests for the agents and judge
+.venv\Scripts\python agents.py INFY --shock # full live analysis with the Market Shock items
 ```
 
 ## Project layout
@@ -140,8 +143,8 @@ Open a new terminal, then:
 | `llm.py` | The only way to call a model: NVIDIA first, Groq fallback, per-tier reasoning setting | Done |
 | `data.py` | Live prices, news and NSE filings, with a labelled fallback cache | Done |
 | `firewall.py` | Source tiers, corroboration, hype and hidden-instruction checks | Done |
-| `agents.py` | Fact extraction, debate and judge | Planned |
-| `verify.py` | Quote-matching claim checker | Planned |
+| `agents.py` | Fact extraction, debate and judge | Done |
+| `verify.py` | Quote-matching claim checker | Done |
 | `risk.py` | Paper portfolio, limits and stress tests | Planned |
 | `app.py` | Streamlit app with the add-to-feed box | Planned |
 

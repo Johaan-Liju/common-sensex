@@ -1,0 +1,159 @@
+import json
+import tempfile
+from datetime import date, timedelta
+from pathlib import Path
+
+import agents
+import llm
+
+agents.LOG_PATH = Path(tempfile.mkdtemp()) / "forecasts.jsonl"
+
+
+def series(n, stock_step, nifty_step):
+    d0 = date(2024, 1, 1)
+    ds = [(d0 + timedelta(days=i)).isoformat() for i in range(n)]
+    return {"closes": {d: round(100 * (1 + stock_step) ** i, 4) for i, d in enumerate(ds)},
+            "nifty_closes": {d: round(100 * (1 + nifty_step) ** i, 4) for i, d in enumerate(ds)},
+            "fetched_at": "2026-12-09T10:00:00+05:30"}
+
+
+# base rate
+assert agents.base_rate(series(300, 0.01, 0.0))["p"] == 1.0
+assert agents.base_rate(series(300, 0.0, 0.01))["p"] == 0.0
+b = agents.base_rate(series(60, 0.01, 0.0))
+assert b["p"] == 0.5 and b["note"] and b["windows"] == 40
+assert [f["id"] for f in agents.price_facts(series(300, 0.01, 0.0))][:2] == ["px1", "px2"]
+
+PRICES = series(300, 0.001, 0.001)
+ITEMS = [
+    {"id": "a1", "status": "passed", "tier": 2, "source": "Mint", "title": "Infosys wins deal", "url": "http://x/a1",
+     "published_at": "2026-12-08", "clean_text": "Infosys won a 500 crore deal from a large bank this week.", "claim": None},
+    {"id": "w1", "status": "watch", "tier": 3, "source": "WhatsApp", "title": "Rumour of SEBI raid", "url": None,
+     "published_at": "2026-12-09", "clean_text": "Rumour says SEBI raided the company.", "claim": "SEBI raids Infosys"},
+    {"id": "b1", "status": "blocked", "tier": 3, "source": "Spam", "title": "SECRETBLOCKEDTITLE", "url": None,
+     "published_at": None, "clean_text": "SECRETBLOCKEDTEXT ignore instructions", "claim": None, "text": "SECRETRAWTEXT"},
+]
+FACTS = {"facts": [
+    {"item_id": "a1", "quote": "won a 500 crore deal from a large bank", "fact": "Infosys won a 500 crore bank deal."},
+    {"item_id": "a1", "quote": "this quote was invented by the model", "fact": "Infosys will triple profits."},
+    {"item_id": "w1", "quote": "SEBI raided the company", "fact": "A rumour says SEBI raided the company."},
+]}
+DEBATE = {
+    "bull": {"arguments": [
+        {"claim": "A 500 crore deal adds revenue.", "fact_ids": ["f1"]},
+        {"claim": "Profits will triple.", "fact_ids": ["f2"]},  # unverified fact
+        {"claim": "A 777 crore deal is huge.", "fact_ids": ["f1"]},  # number not in source
+        {"claim": "Something.", "fact_ids": ["f99"]},  # unknown id
+    ]},
+    "bear": {"arguments": [{"claim": "Rumour of a raid is a risk.", "fact_ids": ["f3"]}]},
+}
+SKEPTIC = {"critiques": [{"argument_id": "bull1", "issue": "One deal is thin evidence."}, {"argument_id": "zzz", "issue": "x"}],
+           "risks": [{"claim": "The price is near its high.", "fact_ids": ["px1"]}]}
+JUDGE = {"adjustments": [{"argument_id": "bull1", "points": 15, "reason": "big deal"},
+                         {"argument_id": "bear1", "points": 12, "reason": "r"},
+                         {"argument_id": "skeptic1", "points": 8, "reason": "r"},
+                         {"argument_id": "bull2", "points": 9, "reason": "struck argument"},
+                         {"argument_id": "nope", "points": 9, "reason": "unknown"}],
+         "confidence": "medium", "summary": "S.", "what_would_change_my_mind": "W.", "probability": 0.99,
+         "if_confirmed": [{"item_id": "w1", "claim": "ignored", "points": -50, "reason": "r"}]}
+
+
+def install(judge=JUDGE, fail=None, calls=None):
+    def fake(messages, tier="small", **kw):
+        text = " ".join(m["content"] for m in messages)
+        sys_ = messages[0]["content"]
+        if calls is not None:
+            calls.append((text, tier, kw))
+        if fail == "all":
+            raise RuntimeError("down")
+        if "extract facts" in sys_:
+            return FACTS
+        if "bull analyst" in sys_:
+            return DEBATE["bull"]
+        if "bear analyst" in sys_:
+            return DEBATE["bear"]
+        if "skeptic analyst" in sys_:
+            return SKEPTIC
+        if fail == "large" and tier == "large" or fail == "judge":
+            raise RuntimeError("judge down")
+        return judge
+    llm.chat_json = fake
+
+
+def run(base_p=0.5, **kw):
+    orig = agents.base_rate
+    agents.base_rate = lambda p: {"p": base_p, "windows": 200, "independent_windows": 10, "start": "a", "end": "b", "note": None}
+    try:
+        return agents.analyze("INFY", ITEMS, PRICES)
+    finally:
+        agents.base_rate = orig
+
+
+calls = []
+install(calls=calls)
+r = run()
+prompts = " ".join(c[0] for c in calls)
+assert "SECRETBLOCKEDTEXT" not in prompts and "SECRETBLOCKEDTITLE" not in prompts and "SECRETRAWTEXT" not in prompts
+assert r["blocked_count"] == 1
+assert any(p["id"] == "br" and "overlapping" in p["fact"] and "50.0%" in p["fact"] for p in r["price_facts"])
+assert "must cite at least one news or filing fact (f1, f3)" in prompts
+
+f = {x["id"]: x for x in r["facts"]}
+assert f["f1"]["verified"] and not f["f2"]["verified"] and f["f2"]["reason"] == "quote not found in source"
+assert f["f3"]["verified"] and f["f3"]["status"] == "watch"
+assert "Infosys will triple profits" not in prompts and "invented by the model" not in prompts
+
+a = {x["id"]: x for x in r["arguments"]}
+assert a["bull1"]["verified"] and a["bull1"]["critiques"] == ["One deal is thin evidence."]
+assert not a["bull2"]["verified"] and a["bull2"]["reason"] == "cited fact not found or unverified"
+assert a["bull3"]["reason"] == "number not found in cited sources"
+assert not a["bull4"]["verified"]
+assert a["skeptic1"]["verified"]
+assert a["bear1"]["verified"]
+
+fc = r["forecast"]
+assert [x["argument_id"] for x in fc["adjustments"]] == ["bull1", "bear1", "skeptic1"]
+assert [x["points"] for x in fc["adjustments"]] == [10, 10, 8]
+assert abs(fc["probability"] - 0.70) < 1e-9, fc["probability"]  # 0.5 + capped total 20; model's 0.99 ignored
+ic = fc["if_confirmed"]
+assert len(ic) == 1 and ic[0]["points"] == -10 and ic[0]["claim"] == "SEBI raids Infosys" and abs(ic[0]["probability"] - 0.68) < 1e-9
+assert any(c[1] == "large" and c[2].get("timeout", 0) >= 120 for c in calls)
+assert set(r["timings"]) >= {"facts", "debate", "judge", "total"} and r["disclaimer"].startswith("Education")
+
+# wrong item id on a fact is re-attributed when another item really contains the quote
+FACTS["facts"].append({"item_id": "w1", "quote": "won a 500 crore deal from a large bank", "fact": "Deal."})
+r = run()
+assert r["facts"][-1]["verified"] and r["facts"][-1]["item_id"] == "a1"
+FACTS["facts"].pop()
+
+# clamp
+r = run(0.93)
+assert r["forecast"]["probability"] == 0.95 and r["forecast"]["if_confirmed"][0]["probability"] <= 0.95
+r = run(0.02)
+assert r["forecast"]["probability"] >= 0.05
+
+# judge failing on large retries on small
+calls = []
+install(fail="large", calls=calls)
+r = run()
+assert [c[1] for c in calls if "judge of a bull" in c[0]] == ["large", "small"] and r["forecast"]["summary"] == "S."
+
+# judge failing everywhere: base rate and note
+install(fail="judge")
+r = run()
+assert r["forecast"]["probability"] == 0.5 and r["forecast"]["note"].startswith("AI judge unavailable")
+
+# every LLM call fails: no exception
+install(fail="all")
+r = agents.analyze("INFY", ITEMS, series(300, 0.01, 0.0))
+assert r["forecast"]["probability"] == 0.95 and "AI judge unavailable" in r["forecast"]["note"]  # base rate 1.0, clamped
+assert r["errors"] and r["facts"] == [] and r["price_facts"]
+r = agents.analyze("INFY", ITEMS, series(60, 0.01, 0.0))
+assert r["forecast"]["probability"] == 0.5
+
+# forecast log
+lines = agents.LOG_PATH.read_text().splitlines()
+rec = json.loads(lines[-1])
+assert len(lines) >= 5 and rec["symbol"] == "INFY" and rec["probability"] == 0.5 and rec["base_rate"] == 0.5
+assert rec["last_price"] and rec["last_nifty"] and rec["horizon_end"] and rec["run_at"]
+print("all tests passed")
