@@ -93,7 +93,7 @@ Judges can add any item to the feed and re-run the analysis live, as the rules r
 | Model client | Official `openai` Python package, pointed at each provider's OpenAI-compatible endpoint |
 | Market data | `yfinance`, Google News RSS, NSE corporate announcements |
 | Backend API | FastAPI with server-sent events (`api.py`) |
-| Frontend | React (in progress) |
+| Frontend | React + Vite (`frontend/`, built into `frontend/dist`) |
 
 ## Models used
 
@@ -158,7 +158,7 @@ Open a new terminal, then:
 | `risk.py` | Paper portfolio, limits and stress tests | Done |
 | `guardrails.py` | Blocks promised returns, trade instructions and price targets in any model-written text | Done |
 | `api.py` | FastAPI backend: streams each stage live, add-to-feed for judges, portfolio, forecasts, Hindi explanation; docs at `/docs` | Done |
-| `frontend/` | React app with the add-to-feed box | In progress |
+| `frontend/` | Accessible React app (WCAG 2.2 AA, axe: 0 violations): add-to-feed box, live progress, read aloud, Hindi | Done |
 
 ## AI coding assistants
 
