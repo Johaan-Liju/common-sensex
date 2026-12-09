@@ -216,7 +216,13 @@ npm run contrast
 
 ## AI coding assistants
 
-_TODO: list the AI coding assistants used to build this project (required by the hackathon rules)._
+Claude Code (Anthropic), used in the Claude desktop app, wrote and tested the code, split across three roles:
+
+- Main session (Claude Opus 5.5): planned the work, broke it into briefs and reviewed the results.
+- `builder` subagent (Claude Sonnet): wrote and edited code and ran it to prove it worked.
+- `checker` subagent (Claude Haiku): did read-only jobs such as lookups, running tests and summarising files.
+
+<!-- Before submitting, add any other AI assistants the team used. -->
 
 ## Assumptions
 
