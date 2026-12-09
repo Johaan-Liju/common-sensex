@@ -16,7 +16,7 @@ function Field({ id, label, required, error, hint, children }) {
       <label htmlFor={id}>{label} <span className="req">{required ? "(required)" : "(optional)"}</span></label>
       {hint && <p id={`${id}-hint`} className="muted hint">{hint}</p>}
       {children({ "aria-describedby": described, "aria-invalid": error ? "true" : undefined })}
-      {error && <p id={`${id}-err`} className="field-error" role="alert">Error: {error}</p>}
+      {error && <p id={`${id}-err`} className="field-error" role="alert"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" style={{flex:"none",alignSelf:"center",stroke:"currentColor",strokeWidth:2.2,fill:"none"}}><path d="M12 3L2 21h20z M12 10v5 M12 18v.5" /></svg><span>Error: {error}</span></p>}
     </div>
   );
 }
@@ -124,7 +124,7 @@ export default function App() {
       <a className="skip" href="#main">Skip to main content</a>
       <header>
         <h1>Common Sensex</h1>
-        <p>Pick one of five big Indian companies and see an AI research team check the news, argue both sides, and estimate the chance it beats the Nifty 50 index over the next 4 weeks.</p>
+        <p className="lede">Research for first-time investors. Pick a large Indian company. We check the news, argue both sides, and estimate the chance it beats the Nifty 50 over the next 4 weeks.</p>
         <p className="notice"><strong>Education, not investment advice. Paper trading only.</strong></p>
       </header>
       <nav aria-label="Page sections">
@@ -143,10 +143,10 @@ export default function App() {
         <section id="run" aria-labelledby="h-run">
           <h2 id="h-run">Run an analysis</h2>
           {universe.error && <ErrorBox message={universe.error} onRetry={universe.reload} />}
-          {universe.loading && <p>Loading the list of stocks...</p>}
+          {universe.loading && <p>Loading companies…</p>}
           {stocks.length > 0 && (
             <fieldset>
-              <legend>1. Choose a stock</legend>
+              <legend>Company</legend>
               {stocks.map((s) => (
                 <label key={s.symbol} className="radio">
                   <input type="radio" name="stock" value={s.symbol} checked={symbol === s.symbol} onChange={() => setSymbol(s.symbol)} disabled={running} />
@@ -156,10 +156,10 @@ export default function App() {
             </fieldset>
           )}
 
-          <h3>2. Test the firewall (optional)</h3>
-          <p>Add made-up or real news to see whether the firewall catches it. Test items are clearly labelled and runs that use them are never saved to the track record.</p>
+          <h3>Test the firewall</h3>
+          <p>Add a made-up or real item and see whether the firewall catches it. Runs with added items are not saved to the track record.</p>
           {demos.error && <ErrorBox message={demos.error} onRetry={demos.reload} />}
-          {demos.loading && !demos.data && <p>Loading demo items...</p>}
+          {demos.loading && !demos.data && <p>Loading demo items…</p>}
           <ul className="plain actions">
             {demos.data?.items.map((d) => {
               const added = items.some((i) => i.key === d.id);
@@ -176,21 +176,21 @@ export default function App() {
 
           <h3 id="h-own">Add your own news item</h3>
           <form onSubmit={submitOwn} noValidate aria-labelledby="h-own">
-            <Field id="own-text" label="News text" required error={errors.text} hint="Paste a headline, a WhatsApp message or a tip. Up to 2000 characters.">
+            <Field id="own-text" label="News text" required error={errors.text} hint="A headline, WhatsApp message or tip. Up to 2000 characters.">
               {(p) => <textarea id="own-text" rows={4} maxLength={2100} value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} disabled={running} {...p} />}
             </Field>
-            <Field id="own-source" label="Source" hint="Where it came from, for example a newspaper name or WhatsApp.">
+            <Field id="own-source" label="Source" hint="Where it came from, such as a newspaper or WhatsApp.">
               {(p) => <input id="own-source" type="text" maxLength={100} value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} disabled={running} {...p} />}
             </Field>
-            <Field id="own-url" label="Link" error={errors.url} hint="A web address starting with http:// or https://. A real link from a trusted site makes the item more believable to the firewall.">
+            <Field id="own-url" label="Link" error={errors.url} hint="Starting with http:// or https://. A link to a trusted site makes the item more believable to the firewall.">
               {(p) => <input id="own-url" type="url" maxLength={500} value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} disabled={running} {...p} />}
             </Field>
             <button type="submit" className="secondary" disabled={running}>Add this item</button>
           </form>
           <p role="status" className="muted">{note}</p>
 
-          <h3>Items to add to the news feed ({items.length} of {MAX_ITEMS})</h3>
-          {items.length === 0 ? <p>No added items. The analysis will use only live news and filings.</p> : (
+          <h3>Added to the feed ({items.length} of {MAX_ITEMS})</h3>
+          {items.length === 0 ? <p>Nothing added. The analysis uses live news and filings only.</p> : (
             <ul className="plain">
               {items.map((it, i) => (
                 <li key={it.key} className="card item-row">
@@ -202,20 +202,20 @@ export default function App() {
               ))}
             </ul>
           )}
-          <p><button type="button" onClick={start} disabled={running || !stocks.length}>{running ? "Analysis running..." : `Run analysis for ${stockName}`}</button></p>
+          <p><button type="button" onClick={start} disabled={running || !stocks.length}>{running ? "Analysis running…" : `Run analysis for ${stockName}`}</button></p>
         </section>
 
         <section id="progress" aria-labelledby="h-progress">
           <h2 id="h-progress" ref={progressRef} tabIndex={-1}>Progress</h2>
           <p role="status" className="sr-only">{live}</p>
-          {run.status === "idle" && <p>No analysis has run yet. Choose a stock above and press the run button. A full run takes about 2 minutes.</p>}
+          {run.status === "idle" && <p>No analysis yet. Choose a company and run it. A full run takes about 2 minutes.</p>}
           {run.status !== "idle" && (
             <>
-              <p>Time elapsed: <strong>{clock(elapsed)}</strong>{running && " (a full run takes about 2 minutes)"}</p>
+              <p>Elapsed: <strong>{clock(elapsed)}</strong>{running && " of about 2 minutes"}</p>
               <ol className="stages">
                 {STAGES.map(([k, label]) => {
                   const s = run.stages[k] || "waiting";
-                  return <li key={k}><Status kind={s} label={{ waiting: "Waiting", running: "Running", done: "Done", failed: "Failed" }[s]} /> {label}</li>;
+                  return <li key={k}><span>{label}</span> <Status kind={s} label={{ waiting: "Waiting", running: "Running", done: "Done", failed: "Failed" }[s]} /></li>;
                 })}
               </ol>
             </>
@@ -232,10 +232,10 @@ export default function App() {
         <TrackRecord state={track} />
       </main>
       <footer>
-        <h2>About this tool</h2>
+        <h2>About this desk</h2>
         <p><strong>Education, not investment advice. Paper trading only.</strong> Forecasts are estimates and can be wrong. Past performance does not predict future returns. Never invest money you cannot afford to lose.</p>
         <p>Data sources: Yahoo Finance (via yfinance) for prices, Google News for headlines, and NSE (National Stock Exchange of India) for company filings.</p>
-        <p>AI models, run on NVIDIA's API: Nemotron 3.5 Lightning 30B (extracts facts, runs the debate) and Nemotron 3.5 Super 120B (the judge).</p>
+        <p>Models, run on NVIDIA's API: Nemotron 3.5 Lightning 30B (facts and debate) and Nemotron 3.5 Super 120B (judge).</p>
       </footer>
     </>
   );

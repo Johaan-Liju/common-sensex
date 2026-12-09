@@ -10,17 +10,17 @@ export const ratio = (a, b) => {
 };
 
 const themes = {
-  light: { bg: "#ffffff", surface: "#f3f6f5", text: "#17201c", muted: "#46534d", link: "#0a4fb3", accent: "#0b5c4f", onAccent: "#ffffff",
-    border: "#667871", focus: "#0a4fb3", ok: "#1b6a32", warn: "#7a4700", bad: "#a31f1c", noticeBg: "#fff4d6" },
-  dark: { bg: "#111715", surface: "#1a2420", text: "#e9efec", muted: "#b7c3bd", link: "#8dbcff", accent: "#7fd8c4", onAccent: "#0d1411",
-    border: "#80918a", focus: "#8dbcff", ok: "#86d89f", warn: "#f2c46d", bad: "#ff9d97", noticeBg: "#3a2f10" },
+  light: { bg: "#f8f5ee", surface: "#efeadd", text: "#1b1a17", muted: "#54503f", accent: "#7d1d2c", onAccent: "#fffdf8",
+    border: "#7a7465", focus: "#1d3f8f", ok: "#1e5e30", warn: "#7a4700", bad: "#a3211c", noticeBg: "#f1e6c8" },
+  dark: { bg: "#171613", surface: "#221f1a", text: "#ece8dd", muted: "#bcb6a6", accent: "#eba3ab", onAccent: "#1a1012",
+    border: "#8d8777", focus: "#a9c0ff", ok: "#86d89f", warn: "#f2c46d", bad: "#ff9d97", noticeBg: "#33290f" },
 };
 // [foreground, background, minimum ratio]: 4.5 for text, 3 for UI parts and icons
 const pairs = (t) => [
   ["text", "bg", 4.5], ["text", "surface", 4.5], ["muted", "bg", 4.5], ["muted", "surface", 4.5],
-  ["link", "bg", 4.5], ["link", "surface", 4.5], ["onAccent", "accent", 4.5], ["text", "noticeBg", 4.5],
+  ["accent", "bg", 4.5], ["accent", "surface", 4.5], ["onAccent", "accent", 4.5], ["text", "noticeBg", 4.5],
   ["ok", "bg", 4.5], ["ok", "surface", 4.5], ["warn", "bg", 4.5], ["warn", "surface", 4.5], ["bad", "bg", 4.5], ["bad", "surface", 4.5],
-  ["border", "bg", 3], ["border", "surface", 3], ["focus", "bg", 3], ["focus", "surface", 3], ["accent", "bg", 3],
+  ["border", "bg", 3], ["border", "surface", 3], ["focus", "bg", 3], ["focus", "surface", 3], ["focus", "noticeBg", 3], ["warn", "noticeBg", 4.5], ["bad", "noticeBg", 4.5], ["border", "noticeBg", 3],
 ];
 let failed = false;
 for (const [name, t] of Object.entries(themes)) {

@@ -35,8 +35,8 @@ export function Firewall({ fw, dataEv }) {
   const blocked = group("blocked"), watch = group("watch"), passed = group("passed");
   return (
     <section aria-labelledby="h-firewall">
-      <h2 id="h-firewall">Firewall: which news we trust</h2>
-      <p>Before any AI sees a news item, the firewall checks who published it, whether other reliable sources agree, and whether it hides instructions meant to trick the AI.</p>
+      <h2 id="h-firewall">Firewall</h2>
+      <p>Before any model reads an item, we check who published it, whether reliable sources agree, and whether it hides instructions meant to trick the model.</p>
       <ul className="counts" aria-label="Firewall counts">
         {["passed", "watch", "blocked"].map((s) => (
           <li key={s}><Status kind={s} label={STATUS_LABEL[s]} /> <strong>{fw.counts[s]}</strong> {fw.counts[s] === 1 ? "item" : "items"}</li>
@@ -48,10 +48,12 @@ export function Firewall({ fw, dataEv }) {
           {dataEv.prices.last_price != null && <> Last price Rs {dataEv.prices.last_price}.</>}
         </p>
       )}
-      <h3>Quarantine: blocked items ({blocked.length})</h3>
-      {blocked.length ? <><p>These never reached the AI.</p>{list(blocked)}</> : <p>Nothing was blocked in this run.</p>}
-      <h3>Watch list: unconfirmed ({watch.length})</h3>
-      {watch.length ? <><p>Reliable sources have not confirmed these. The judge treats them as unconfirmed claims only.</p>{list(watch)}</> : <p>No items on the watch list.</p>}
+      <div className="not-verified">
+        <h3>Not verified: blocked ({blocked.length})</h3>
+        {blocked.length ? <><p>These never reached a model.</p>{list(blocked)}</> : <p>Nothing was blocked in this run.</p>}
+        <h3>Not verified: on watch ({watch.length})</h3>
+        {watch.length ? <><p>No reliable source confirms these. The judge treats them as claims, not facts.</p>{list(watch)}</> : <p>Nothing on watch.</p>}
+      </div>
       <details>
         <summary>Passed items ({passed.length})</summary>
         {passed.length ? list(passed) : <p>No items passed.</p>}
@@ -65,15 +67,15 @@ export function Evidence({ facts, priceFacts }) {
   const bad = facts.filter((f) => !f.verified);
   return (
     <section aria-labelledby="h-evidence">
-      <h2 id="h-evidence">Evidence: facts we checked</h2>
-      <p>Each fact below was matched word for word against its source. Arguments in the debate link back here.</p>
+      <h2 id="h-evidence">Evidence</h2>
+      <p>Each fact is matched word for word against its source. Debate arguments cite these facts.</p>
       {good.length === 0 && <p>No verified facts were found in this run.</p>}
       <ul className="plain">
         {good.map((f) => (
           <li key={f.id} id={`fact-${f.id}`} className="card" tabIndex={-1}>
             <p><strong>Fact {f.id}:</strong> {f.fact}</p>
             {f.quote && <blockquote>{f.quote}</blockquote>}
-            <p className="muted">
+            <p className="muted cites">
               Source: {f.url ? <ExtLink href={f.url}>{f.source || "source"}</ExtLink> : f.source || "unknown"}
               {f.published_at && <>, published <Time iso={f.published_at} /></>}
               {f.tier && <>, {TIERS[f.tier]}</>}
@@ -94,9 +96,9 @@ export function Evidence({ facts, priceFacts }) {
 function Argument({ a }) {
   return (
     <li className="card" id={`arg-${a.id}`}>
-      <p><strong>{a.id}:</strong> {a.claim}</p>
+      <p className={a.verified ? undefined : "struck"}><strong>{a.id}:</strong> {a.claim}</p>
       {!a.verified && <p className="struck-note"><Status kind="failed" label="Struck out" /> Struck by the citation checker: {a.reason || "its evidence did not check out"}.</p>}
-      <p className="muted">
+      <p className="cites">
         Cites:{" "}
         {a.fact_ids.length ? a.fact_ids.map((id, i) => <span key={id}>{i > 0 && ", "}<a href={`#fact-${id}`}>fact {id}</a></span>) : "no facts"}
       </p>
@@ -111,11 +113,11 @@ function Argument({ a }) {
 }
 
 export function Debate({ args }) {
-  const sides = [["bull", "Bull case (why it could beat the market)"], ["bear", "Bear case (why it could lag the market)"], ["skeptic", "Skeptic (risks and doubts)"]];
+  const sides = [["bull", "Bull: why it could beat the market"], ["bear", "Bear: why it could lag"], ["skeptic", "Skeptic: risks and doubts"]];
   return (
     <section aria-labelledby="h-debate">
       <h2 id="h-debate">Debate</h2>
-      <p>Three AI analysts argue. Every argument must cite facts, and a checker strikes out any that do not match.</p>
+      <p>Three analysts argue. Each argument must cite facts, and a checker strikes out any that do not match.</p>
       <div className="grid3">
         {sides.map(([side, title]) => {
           const rows = args.filter((a) => a.side === side);
@@ -136,13 +138,15 @@ export function Forecast({ result, headingRef }) {
   return (
     <section aria-labelledby="h-forecast">
       <h2 id="h-forecast" ref={headingRef} tabIndex={-1}>Forecast</h2>
-      <p className="big" aria-hidden="true">{pct(f.probability)}</p>
-      <p><strong>{pct(f.probability)} chance {result.name} beats the Nifty 50 over the next 4 weeks.</strong> This is an estimate, not a promise.</p>
+      <div className="forecast-head">
+        <p className="big" aria-hidden="true">{pct(f.probability)}</p>
+        <p className="big-cap"><strong>{pct(f.probability)} chance</strong> that {result.name} beats the Nifty 50 over the next 4 weeks. An estimate, not a promise.</p>
+      </div>
       <p>
-        <strong>Base rate</strong> (how often this happened in the past): over {result.base_rate.windows} past 4-week windows from {result.base_rate.start} to {result.base_rate.end}, {result.name} beat the Nifty 50 in {pct(result.base_rate.p, 0)} of them. The forecast starts there and moves by small, explained adjustments.
+        <strong>Base rate:</strong> in {result.base_rate.windows} past 4-week windows, {result.base_rate.start} to {result.base_rate.end}, {result.name} beat the Nifty 50 in {pct(result.base_rate.p, 0)}. The forecast starts there and moves in small, explained steps.
       </p>
       {f.note && <p className="notice">{f.note}</p>}
-      <h3>Adjustments to the base rate</h3>
+      <h3>Adjustments</h3>
       {f.adjustments.length ? (
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Adjustments table, scrollable">
           <table>
@@ -197,6 +201,7 @@ export function Speech({ summary }) {
   const supported = typeof window !== "undefined" && "speechSynthesis" in window;
   const [hi, setHi] = useState({ loading: false, error: null, data: null });
   const [msg, setMsg] = useState("");
+  const [speaking, setSpeaking] = useState(false);
   useEffect(() => () => supported && window.speechSynthesis.cancel(), [supported]);
 
   const speak = (text, lang) => {
@@ -207,11 +212,13 @@ export function Speech({ summary }) {
     const voice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith(lang.slice(0, 2)));
     if (voice) u.voice = voice;
     else if (lang === "hi-IN") setMsg("No Hindi voice is installed on this device, so the browser's default voice will try its best.");
-    u.onend = () => setMsg("Finished reading.");
+    u.onend = () => { setSpeaking(false); setMsg("Finished reading."); };
+    u.onerror = () => setSpeaking(false);
+    setSpeaking(true);
     synth.speak(u);
     if (voice || lang !== "hi-IN") setMsg("Reading aloud.");
   };
-  const stop = () => { window.speechSynthesis.cancel(); setMsg("Stopped reading."); };
+  const stop = () => { window.speechSynthesis.cancel(); setSpeaking(false); setMsg("Stopped reading."); };
   const explain = async () => {
     setHi({ loading: true, error: null, data: null });
     try {
@@ -223,20 +230,21 @@ export function Speech({ summary }) {
 
   return (
     <section aria-labelledby="h-listen">
-      <h2 id="h-listen">Read aloud and Hindi</h2>
+      <h2 id="h-listen">Listen, or read in Hindi</h2>
       {supported ? (
         <p className="actions">
           <button type="button" onClick={() => speak(summary, "en-IN")} disabled={!summary}>Read summary aloud</button>
-          <button type="button" className="secondary" onClick={stop}>Stop reading</button>
+          <button type="button" className="secondary" onClick={stop} disabled={!speaking}>Stop reading</button>
         </p>
       ) : <p className="notice">Your browser does not support reading aloud (speech synthesis). You can still read the summary above.</p>}
       <p className="actions">
         <button type="button" onClick={explain} disabled={!summary || hi.loading}>{hi.loading ? "Translating..." : "Show in Hindi"}</button>
       </p>
+      {speaking && <p className="reading" aria-hidden="true">Reading aloud now</p>}
       <p role="status" className="muted">{hi.loading ? "Translating the summary into Hindi." : msg}</p>
       {hi.error && <ErrorBox message={hi.error} onRetry={explain} />}
       {hi.data && (
-        <div className="card">
+        <div>
           {!hi.data.ok && <p className="notice">The Hindi version could not be made safely ({hi.data.note}), so this is the English text.</p>}
           <p lang={hi.data.ok ? "hi" : "en"} className="hindi">{hi.data.text}</p>
           {supported && hi.data.ok && (
@@ -253,8 +261,8 @@ export function Portfolio({ state, onRetry }) {
   return (
     <section aria-labelledby="h-portfolio">
       <h2 id="h-portfolio">Paper portfolio</h2>
-      <p>A pretend portfolio, no real money. It shows how the forecasts could be turned into position sizes within safety limits.</p>
-      {loading && !p && <p>Loading the portfolio...</p>}
+      <p>Pretend money only. It shows how forecasts could become position sizes within safety limits.</p>
+      {loading && !p && <p>Loading the portfolio…</p>}
       {error && <ErrorBox message={error} onRetry={onRetry} />}
       {p && (
         <>
@@ -301,8 +309,8 @@ export function TrackRecord({ state }) {
   return (
     <section aria-labelledby="h-track">
       <h2 id="h-track">Track record</h2>
-      <p>Every forecast we saved from real runs, newest first. Runs with your own added items are test runs and are not listed. Outcomes will be checked once the 4 weeks have passed.</p>
-      {loading && <p>Loading the track record...</p>}
+      <p>Forecasts saved from real runs, newest first. Test runs with added items are not listed. Each is checked once its 4 weeks have passed.</p>
+      {loading && <p>Loading the track record…</p>}
       {error && <ErrorBox message={error} onRetry={reload} />}
       {data && !rows.length && <p>No saved forecasts yet.</p>}
       {rows.length > 0 && (
