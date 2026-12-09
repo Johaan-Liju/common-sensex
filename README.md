@@ -1,10 +1,10 @@
-# Filter Chai
+# Common Sensex
 
-**Market tips, filtered.** An AI research desk for India's first-time investors that is sourced, checkable and hard to fool.
+**An AI research desk for India's first-time investors that is sourced, checkable and hard to fool.**
 
 Built for the promptwaves hackathon (jsmyn.labs), problem statement *Signal in the noise*.
 
-> **Education, not investment advice.** Filter Chai produces research and paper-trading simulations only. It never places real trades, never connects to a brokerage and never promises returns. Markets carry risk; past performance does not predict future results.
+> **Education, not investment advice.** Common Sensex produces research and paper-trading simulations only. It never places real trades, never connects to a brokerage and never promises returns. Markets carry risk; past performance does not predict future results.
 
 ---
 
@@ -16,7 +16,7 @@ Millions of first-time investors in India pick stocks from tips, social media hy
 
 India's new retail investors: mostly 18 to 35, many outside the big metros, who opened a demat account in the last few years and invest through mobile apps. They hear about stocks over chai, in WhatsApp groups and Telegram channels, and on YouTube, and they have no research desk of their own.
 
-That is where the name comes from. In India, stock tips travel over chai. Filter Chai takes the tip you heard and shows what the evidence actually says, in plain language, before you act on it.
+That is where the name comes from: common sense for the common investor. Common Sensex takes the tip you heard and shows what the evidence actually says, in plain language, before you act on it.
 
 It is not built for intraday or F&O traders, and it never promises returns.
 
@@ -50,22 +50,22 @@ flowchart LR
 
 ## How it meets the eight requirements
 
-| # | Requirement | How Filter Chai does it | Status |
+| # | Requirement | How Common Sensex does it | Status |
 |---|---|---|---|
-| 1 | Researches | `data.py` fetches live prices, news and NSE filings on every run | In progress |
+| 1 | Researches | `data.py` fetches live prices, news and NSE filings on every run | Built |
 | 2 | Debates | Bull, bear and skeptic agents argue; a judge agent forms the thesis | Planned |
 | 3 | Commits to a forecast | Probability of beating the Nifty 50 over 4 weeks, anchored to a base rate | Planned |
 | 4 | Cites everything | Every claim carries a source id and exact quote; plain code verifies the quote | Planned |
-| 5 | Rejects manipulation | Firewall: source tiers, corroboration, hype-burst and hidden-instruction checks | Planned |
+| 5 | Rejects manipulation | Firewall: source tiers, corroboration, hype-burst and hidden-instruction checks | Built |
 | 6 | Manages risk | Paper portfolio with position, sector and drawdown limits, plus stress tests | Planned |
 | 7 | Explains simply | Plain-language summary for a first-time investor; Hindi voice as a stretch goal | Planned |
 | 8 | Stays within guardrails | Paper trades only, risk disclosure on every output, no promised returns | Planned |
 
-The LLM client that every agent uses (`llm.py`) is built and tested.
+The LLM client every agent uses (`llm.py`), the live data layer (`data.py`) and the firewall (`firewall.py`) are built and tested.
 
 ## The Market Shock round
 
-| Event | What Filter Chai does |
+| Event | What Common Sensex does |
 |---|---|
 | **Real shock** (e.g. an RBI rate hike) | An official source passes the firewall, the analysis re-runs, and a "what changed" view shows which arguments moved the forecast and why. |
 | **Fake shock** (e.g. a false fraud claim) | A material claim from a single low-reliability source with no exchange disclosure is held as *watch* or *blocked*. The desk can show a conditional view ("if confirmed…") but does not commit to it. |
@@ -103,7 +103,7 @@ Judges can add any item to the feed and re-run the analysis live, as the rules r
 |---|---|---|
 | Yahoo Finance via [yfinance](https://github.com/ranaroussi/yfinance) | Live prices and 3 years of daily closes for each stock and the Nifty 50 (`^NSEI`) | Free, no key |
 | [Google News RSS](https://news.google.com/) | This week's news for each company, with the outlet name | Free, no key |
-| [NSE corporate announcements](https://www.nseindia.com/) | Recent company filings and disclosures | Free, no key |
+| [NSE corporate announcements](https://www.nseindia.com/) | Recent company filings and disclosures, via NSE's public announcements endpoint (the same one the open-source nsetools and stock-nse-india libraries use) | Free, no key |
 | Judge-added items | The live add-to-feed box | Typed in the app |
 
 We follow each provider's terms of use, and every item in the app shows where it came from and when it was fetched.
@@ -127,6 +127,10 @@ Open a new terminal, then:
 ```powershell
 .venv\Scripts\python test_llm.py      # offline tests for the LLM client
 .venv\Scripts\python llm.py           # live check that each model answers
+.venv\Scripts\python test_data.py     # offline tests for the data layer
+.venv\Scripts\python data.py RELIANCE # live fetch of prices, news and filings
+.venv\Scripts\python test_firewall.py # offline tests for the firewall
+.venv\Scripts\python firewall.py INFY # live feed plus the three Market Shock items, screened
 ```
 
 ## Project layout
@@ -134,8 +138,8 @@ Open a new terminal, then:
 | File | Purpose | Status |
 |---|---|---|
 | `llm.py` | The only way to call a model: NVIDIA first, Groq fallback, per-tier reasoning setting | Done |
-| `data.py` | Live prices, news and NSE filings, with a labelled fallback cache | In progress |
-| `firewall.py` | Source tiers, corroboration, hype and hidden-instruction checks | Planned |
+| `data.py` | Live prices, news and NSE filings, with a labelled fallback cache | Done |
+| `firewall.py` | Source tiers, corroboration, hype and hidden-instruction checks | Done |
 | `agents.py` | Fact extraction, debate and judge | Planned |
 | `verify.py` | Quote-matching claim checker | Planned |
 | `risk.py` | Paper portfolio, limits and stress tests | Planned |
@@ -147,4 +151,4 @@ _TODO: list the AI coding assistants used to build this project (required by the
 
 ## Disclaimer
 
-Filter Chai is a research and education project. Nothing it produces is investment advice or a recommendation to buy or sell any security. All portfolios are simulated with paper money. Do your own research and consult a SEBI-registered adviser before investing.
+Common Sensex is a research and education project. Nothing it produces is investment advice or a recommendation to buy or sell any security. All portfolios are simulated with paper money. Do your own research and consult a SEBI-registered adviser before investing.

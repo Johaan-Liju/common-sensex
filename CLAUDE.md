@@ -4,7 +4,7 @@ Hackathon build: a multi-agent AI research desk for Indian retail investors. The
 
 ## The product
 
-Name: Filter Chai ("market tips, filtered"), a research desk with an immune system for India's first-time investors, who hear stock tips over chai, on WhatsApp and on YouTube. One analysis runs in this order:
+Name: Common Sensex (common sense for the common investor), a research desk with an immune system for India's first-time investors, who get stock tips from friends, WhatsApp groups and YouTube. One analysis runs in this order:
 
 1. `data.py` fetches live prices, news and NSE filings for one of 5 Nifty stocks, each item timestamped.
 2. `firewall.py` checks every item (source tier, corroboration, hidden instructions) and marks it passed, watch or blocked. Blocked items never reach an agent.

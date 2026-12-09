@@ -1,3 +1,5 @@
 openai
 yfinance
 requests
+truststore
+certifi

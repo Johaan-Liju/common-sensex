@@ -13,16 +13,28 @@ from urllib.parse import quote_plus, urlparse
 import requests
 import yfinance as yf
 
+if sys.platform == "win32":
+    # Antivirus HTTPS scanning re-signs traffic with a root only the Windows store trusts:
+    # make requests (via truststore) and yfinance's libcurl (via a PEM bundle) use that store.
+    import os, ssl, tempfile
+    import certifi
+    import truststore
+    truststore.inject_into_ssl()
+    _pem = Path(tempfile.gettempdir()) / "promptwaves_ca.pem"
+    _pem.write_text(Path(certifi.where()).read_text() + "".join(
+        ssl.DER_cert_to_PEM_cert(c) for c, enc, _ in ssl.enum_certificates("ROOT") if enc == "x509_asn"))
+    os.environ["CURL_CA_BUNDLE"] = str(_pem)
+
 IST = timezone(timedelta(hours=5, minutes=30))
 CACHE_DIR = Path(__file__).parent / "data" / "cache"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
 
 UNIVERSE = {
-    "RELIANCE": {"name": "Reliance Industries", "sector": "Energy"},
-    "TCS": {"name": "Tata Consultancy Services", "sector": "IT"},
-    "HDFCBANK": {"name": "HDFC Bank", "sector": "Financials"},
-    "INFY": {"name": "Infosys", "sector": "IT"},
-    "ITC": {"name": "ITC", "sector": "FMCG"},
+    "RELIANCE": {"name": "Reliance Industries", "sector": "Energy", "site": "ril.com"},
+    "TCS": {"name": "Tata Consultancy Services", "sector": "IT", "site": "tcs.com"},
+    "HDFCBANK": {"name": "HDFC Bank", "sector": "Financials", "site": "hdfcbank.com"},
+    "INFY": {"name": "Infosys", "sector": "IT", "site": "infosys.com"},
+    "ITC": {"name": "ITC", "sector": "FMCG", "site": "itcportal.com"},
 }
 
 
@@ -96,14 +108,17 @@ def parse_news(xml_text):
     return items[:15]
 
 
+def search_news(query, days=2):
+    """Live Google News RSS search; returns parsed items (raises on network errors)."""
+    q = quote_plus(f"{query} when:{days}d")
+    r = requests.get(f"https://news.google.com/rss/search?q={q}&hl=en-IN&gl=IN&ceid=IN:en",
+                     headers={"User-Agent": UA}, timeout=20)
+    r.raise_for_status()
+    return parse_news(r.content)
+
+
 def get_news(symbol):
-    def fetch():
-        q = quote_plus(f'{UNIVERSE[symbol]["name"]} when:7d')
-        r = requests.get(f"https://news.google.com/rss/search?q={q}&hl=en-IN&gl=IN&ceid=IN:en",
-                         headers={"User-Agent": UA}, timeout=20)
-        r.raise_for_status()
-        return {"items": parse_news(r.content)}
-    return _cached("news", symbol, fetch, {"items": []})
+    return _cached("news", symbol, lambda: {"items": search_news(UNIVERSE[symbol]["name"], 7)}, {"items": []})
 
 
 def _ist_str(s):  # NSE format "09-Dec-2026 19:16:51", already IST
@@ -122,7 +137,7 @@ def get_filings(symbol):
                   params={"index": "equities", "symbol": symbol}, timeout=30)
         r.raise_for_status()
         rows = sorted(r.json(), key=lambda a: a["sort_date"], reverse=True)[:10]
-        return {"items": [_item("filing", "NSE", "nseindia.com", a["desc"], a["attchmntText"] or a["desc"],
+        return {"items": [_item("filing", "NSE", "nseindia.com", f'{a["desc"]}: {(a["attchmntText"] or "")[:90]}'.strip(": "), f'{a["desc"]}. {a["attchmntText"] or ""}'.strip(),
                                 a["attchmntFile"] or "https://www.nseindia.com/companies-listing/corporate-filings-announcements",
                                 _ist_str(a["an_dt"])) for a in rows]}
     return _cached("filings", symbol, fetch, {"items": []})
