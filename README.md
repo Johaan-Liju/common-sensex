@@ -2,6 +2,8 @@
 
 **An AI research desk for India's first-time investors that is sourced, checkable and hard to fool.**
 
+**Live demo:** https://common-sensex-production.up.railway.app
+
 Built for the promptwaves hackathon (jsmyn.labs), problem statement *Signal in the noise*.
 
 > **Education, not investment advice.** Common Sensex produces research and paper-trading simulations only. It never places real trades, never connects to a brokerage and never promises returns. Markets carry risk; past performance does not predict future results.
@@ -148,14 +150,18 @@ Open a new terminal, then:
 
 ## Deploy
 
-One web service on Render's free plan. The built frontend in `frontend/dist` is committed, so no Node build is needed.
+Live: https://common-sensex-production.up.railway.app
 
-1. Push the repo to GitHub.
-2. On [render.com](https://render.com), choose New, then Blueprint, and pick the repo (it reads `render.yaml`).
-3. Paste `NVIDIA_API_KEY` and `GROQ_API_KEY` when asked.
-4. Deploy, then open the `.onrender.com` URL.
+One web service on Railway. The built frontend in `frontend/dist` is committed, so no Node build is needed. `railpack.json` sets the start command.
 
-The free plan sleeps after about 15 minutes idle, so the first visit takes about a minute to wake: open it before judging. NSE and Yahoo sometimes rate-limit or block cloud IPs; the app then falls back to the saved copy and the UI shows the fetch time.
+```
+railway init --name common-sensex
+railway up --detach
+railway variables --set NVIDIA_API_KEY=... --set GROQ_API_KEY=...   # GROQ_API_KEY is optional
+railway domain   # prints the public URL
+```
+
+NSE and Yahoo sometimes rate-limit or block cloud IPs; the app then falls back to the saved copy and the UI shows the fetch time. `render.yaml` is an alternative host config for Render.
 
 ## Accessibility
 

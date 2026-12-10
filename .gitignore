@@ -4,3 +4,7 @@ __pycache__/
 PromptWaves Participant Handbook_1.pdf
 
 frontend/node_modules/
+demo/*.mp4
+demo/*.webm
+demo/audio/
+demo/raw/

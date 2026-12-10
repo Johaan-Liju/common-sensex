@@ -1,0 +1,58 @@
+[
+ {
+  "id": "01-home",
+  "text": "This is Common Sensex: common sense for the common investor. Millions of first-time investors in India pick stocks from WhatsApp tips, friends and YouTube. Common Sensex checks a tip against live evidence before you act on it. It is education, not investment advice, and it only uses paper money."
+ },
+ {
+  "id": "02-analyse",
+  "text": "Pick one of five large Nifty companies. We will use Infosys. Judges can test the firewall by adding their own news item, or a ready-made trick. Let's plant a fake fraud rumour, then run the analysis."
+ },
+ {
+  "id": "03-progress",
+  "text": "The analysis runs live, in seven steps. First it fetches live prices, news and exchange filings, each stamped with the time it was fetched. A firewall checks every item: who published it, whether other sources agree, and whether it hides instructions meant to trick the model. Blocked items never reach an analyst. Next, facts are pulled out with exact quotes. A bull and a bear analyst argue from those facts, and a skeptic challenges both. A judge then commits to a probability, starting from how often this stock has beaten the Nifty in the past. Finally, a paper portfolio is sized within safety limits."
+ },
+ {
+  "id": "04-summary",
+  "text": "The short answer comes first: the chance that Infosys beats the Nifty 50 over the next four weeks, shown against its historical base rate, with a confidence level. The scorecard rates feed safety, the evidence, the debate, the forecast against history, and portfolio risk. Each row links to the details."
+ },
+ {
+  "id": "05a-firewall-blocked",
+  "text": "On the firewall page, the planted rumour we added is blocked. It never reached an analyst."
+ },
+ {
+  "id": "05b-firewall-other",
+  "text": "On the firewall page, every item shows its source, how reliable it is, and when it was fetched. The rumour we added is flagged so it cannot pass as trusted news."
+ },
+ {
+  "id": "05c-firewall-watch",
+  "text": "On the firewall page, the rumour we planted is put on watch. No exchange filing or major outlet confirms it, and a WhatsApp forward is a low-reliability source, so it cannot pass as trusted news."
+ },
+ {
+  "id": "06-evidence",
+  "text": "Every fact links to the exact passage it came from, with its source and fetch time."
+ },
+ {
+  "id": "07-debate",
+  "text": "In the debate, every argument must cite facts. A checker that is not a language model matches each quote against its source and strikes out anything it cannot find."
+ },
+ {
+  "id": "08-forecast",
+  "text": "The forecast starts from the base rate and moves in small, explained steps, so the number can be checked and tested later."
+ },
+ {
+  "id": "09-portfolio",
+  "text": "The paper portfolio turns forecasts into position sizes within position, sector and drawdown limits, and stress-tests them against bad markets."
+ },
+ {
+  "id": "10-track",
+  "text": "Every forecast is logged, so the desk's accuracy can be measured over time."
+ },
+ {
+  "id": "11-help",
+  "text": "Help explains every term in plain language. The whole site also works in Hindi, with adjustable text size, and it is checked against the WCAG 2.2 AA accessibility standard."
+ },
+ {
+  "id": "12-close",
+  "text": "Common Sensex: sourced, checkable and hard to fool. Education, not investment advice."
+ }
+]
