@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import { PAGES } from "./i18n.pages.js";
 
 // Interface text only. Model-written content (facts, arguments, summaries) is never translated here.
 // Numbers stay in Western digits in both languages.
@@ -60,7 +61,7 @@ export const STR = {
     "h.forecast": "Forecast",
     "fc.chance": "{p} chance", "fc.cap": "that {n} beats the Nifty 50 over the next 4 weeks. An estimate, not a promise.",
     "fc.base": "in {w} past 4-week windows, {a} to {b}, {n} beat the Nifty 50 in {p}. The forecast starts there and moves in small, explained steps.",
-    "base.rate": "Base rate:", adjustments: "Adjustments",
+    "gauge.base": "Base rate {p}", "base.rate": "Base rate:", adjustments: "Adjustments",
     "adj.table": "Adjustments table, scrollable", "adj.cap": "How each surviving argument moved the forecast, in percentage points",
     "adj.arg": "Argument", "adj.pts": "Points", "adj.reason": "Reason", "adj.none": "No adjustments, so the forecast equals the base rate.",
     confidence: "Confidence:", "conf.low": "low", "conf.medium": "medium", "conf.high": "high", "when.unknown": "unknown time", summary: "Summary", "summary.hi.wait": "Translating the summary into Hindi…", "summary.hi.fail": "The Hindi summary could not be made, so this is the English text.",
@@ -172,7 +173,7 @@ export const STR = {
     "h.forecast": "अनुमान",
     "fc.chance": "{p} संभावना", "fc.cap": "कि {n} अगले 4 हफ्तों में निफ्टी 50 से आगे रहेगा। यह अनुमान है, वादा नहीं।",
     "fc.base": "पिछली {w} चार-हफ्ते की अवधियों में ({a} से {b}), {n} {p} बार निफ्टी 50 से आगे रहा। अनुमान वहीं से शुरू होता है और छोटे, समझाए गए कदमों में बदलता है।",
-    "base.rate": "आधार दर:", adjustments: "बदलाव",
+    "gauge.base": "आधार दर {p}", "base.rate": "आधार दर:", adjustments: "बदलाव",
     "adj.table": "बदलाव की तालिका, स्क्रॉल करने योग्य", "adj.cap": "हर टिकी हुई दलील ने अनुमान को कितने प्रतिशत अंक खिसकाया",
     "adj.arg": "दलील", "adj.pts": "अंक", "adj.reason": "कारण", "adj.none": "कोई बदलाव नहीं, इसलिए अनुमान आधार दर के बराबर है।",
     confidence: "भरोसा:", "conf.low": "कम", "conf.medium": "मध्यम", "conf.high": "ज़्यादा", "when.unknown": "समय अज्ञात", summary: "सारांश", "summary.hi.wait": "सारांश का हिंदी अनुवाद हो रहा है…", "summary.hi.fail": "हिंदी सारांश नहीं बन सका, इसलिए यह अंग्रेज़ी पाठ है।",
@@ -228,6 +229,7 @@ export const STR = {
     "stk.sector": "सेक्टर", "stk.last": "आखिरी भाव", "stk.change": "बदलाव", "stk.up": "आज {p}% ऊपर", "stk.down": "आज {p}% नीचे", "stk.flat": "आज कोई बदलाव नहीं",
   },
 };
+Object.assign(STR.en, PAGES.en); Object.assign(STR.hi, PAGES.hi);
 // size buttons are the same glyphs in both languages
 STR.hi["size.1"] = "A"; STR.hi["size.2"] = "A+"; STR.hi["size.3"] = "A++";
 

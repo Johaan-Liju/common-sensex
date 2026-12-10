@@ -245,4 +245,6 @@ if DIST.is_dir():
         if path.startswith("api/"):
             raise HTTPException(404, "not found")
         f = (DIST / path).resolve()
-        return FileResponse(f if f.is_file() and DIST.resolve() in f.parents else DIST / "index.html")
+        if f.is_file() and DIST.resolve() in f.parents:
+            return FileResponse(f)  # hashed assets keep the default caching
+        return FileResponse(DIST / "index.html", headers={"Cache-Control": "no-cache"})

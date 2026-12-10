@@ -7,7 +7,7 @@ export function Define({ k }) {
   const t = useT();
   return (
     <details className="define">
-      <summary>{t("def.q")}<span className="sr-only"> ({t("term." + k)})</span></summary>
+      <summary>{t("def.q")} ({t("term." + k)})</summary>
       <p>{t("def." + k)}</p>
     </details>
   );
@@ -25,7 +25,7 @@ export function when(iso, lang = "en") {
 
 export function Time({ iso }) {
   const lang = useLang();
-  return iso && !isNaN(new Date(iso)) ? <time dateTime={iso}>{when(iso, lang)}</time> : <span>{when(iso, lang)}</span>;
+  return iso && !isNaN(new Date(iso)) ? <time className="stamp" dateTime={iso}>{when(iso, lang)}</time> : <span className="stamp">{when(iso, lang)}</span>;
 }
 
 /** Text from risk.py: Hindi from its pattern in Hindi mode; unmatched text stays English, marked lang="en". */
